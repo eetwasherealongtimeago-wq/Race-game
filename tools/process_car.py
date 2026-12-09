@@ -57,7 +57,7 @@ def _ext(o):
 _all = [_ext(o) for o in meshes]
 _med = sorted(e.length for e in _all)[len(_all) // 2] if _all else 1
 for o, e in list(zip(meshes, _all)):
-    if not o.data.vertices or re.search(r'shadow|ground_?plane|floor', o.name, re.I) or (len(o.data.vertices) <= 24 and e.length > 20 * _med):
+    if not o.data.vertices or re.search(r'shadow|ground_?plane|floor|^icosphere|^sphere\b', o.name, re.I) or (len(o.data.vertices) <= 96 and e.length > 12 * _med):
         meshes.remove(o)
         bpy.data.objects.remove(o, do_unlink=True)
 

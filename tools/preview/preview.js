@@ -29,6 +29,7 @@ ids.forEach((id, k) => {
       const nm = o.name;
       let p = o; let tag = '';
       while (p) { if (/^(hub_|steer|wheel_)/.test(p.name)) { tag = p.name; break; } p = p.parent; }
+      if (Array.isArray(o.material)) o.material = o.material.map(m => m.clone()); else o.material = o.material.clone();
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach((m, i) => {
         if (tag.startsWith('hub_')) { m.emissive = new THREE.Color(1, 0, 1); }
@@ -50,7 +51,7 @@ ids.forEach((id, k) => {
 const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 500);
 const view = q.get('view') || 'f34';
 const cx = (Math.min(cols, n) - 1) * sp / 2, cz = (Math.ceil(n / cols) - 1) * sp * 1.4 / 2;
-const dist = 6 + cols * 4.5;
+const dist = n === 1 ? 7 : 6 + cols * 4.5;
 if (view === 'side') cam.position.set(cx + dist, 1.2, cz);
 else if (view === 'rear') cam.position.set(cx + dist * 0.5, dist * 0.35, cz + dist * 0.8);
 else if (view === 'top') cam.position.set(cx, dist * 1.3, cz + 0.01);

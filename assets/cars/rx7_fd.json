@@ -1,0 +1,100 @@
+{
+ "bbox": {
+  "min": [
+   -0.9542680382728577,
+   -2.2575063705444336,
+   -0.310039758682251
+  ],
+  "max": [
+   0.9542680382728577,
+   2.0324933528900146,
+   1.223626971244812
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.7268468141555786,
+   "y": 1.22649085521698,
+   "z": 0.30991601943969727,
+   "radius": 0.3092538630589843,
+   "width": 0.26261353492736816,
+   "spin_parts": 132,
+   "hub_parts": 25
+  },
+  "FR": {
+   "x": 0.7258504629135132,
+   "y": 1.2264907360076904,
+   "z": 0.30991604924201965,
+   "radius": 0.3092538518831134,
+   "width": 0.26261359453201294,
+   "spin_parts": 129,
+   "hub_parts": 25
+  },
+  "RL": {
+   "x": -0.7308216094970703,
+   "y": -1.2264907360076904,
+   "z": 0.3100397288799286,
+   "radius": 0.31003972329199314,
+   "width": 0.2673910856246948,
+   "spin_parts": 126,
+   "hub_parts": 31
+  },
+  "RR": {
+   "x": 0.7308214902877808,
+   "y": -1.2264909744262695,
+   "z": 0.310039758682251,
+   "radius": 0.3100397642701864,
+   "width": 0.26739126443862915,
+   "spin_parts": 126,
+   "hub_parts": 31
+  }
+ },
+ "steer": {
+  "x": 0.4029478430747986,
+  "y": 0.06565891951322556,
+  "z": 0.7151395082473755,
+  "axis": [
+   0.08674073964357376,
+   -0.9826471209526062,
+   0.1639532595872879
+  ]
+ },
+ "materials": [
+  "Calip_Col",
+  "L_HEAD_mazdaM_LightGlassNormal_Clear_Low1",
+  "L_IND_mazdaM_LightGlassNormal_Orange_Low1",
+  "L_TAIL_mazdaM_InteriorTiled_Max1",
+  "L_TAIL_mazdaM_LightGlassNormal_Clear_Low1",
+  "L_TAIL_mazdaM_LightGlassNormal_Red_Low1",
+  "mazdaM_Badge_Max1",
+  "mazdaM_CarPaintNormal_Max1",
+  "mazdaM_CarPaint_Max_018",
+  "mazdaM_CarPaint_Trim_PlasticSmoothBlack_Max1",
+  "mazdaM_Chassis_Max1",
+  "mazdaM_Engine_Max1",
+  "mazdaM_GlassOpaque_Mirror_Max_002",
+  "mazdaM_Glass_WindowFront_Low1",
+  "mazdaM_Glass_WindowSurroundFront_Low1",
+  "mazdaM_InteriorTiledSimple_Max1",
+  "mazdaM_InteriorTiled_Max1",
+  "mazdaM_Interior_Max1",
+  "mazdaM_LightBucket_Max1",
+  "mazdaM_LightGlassNormal_Clear_Low1",
+  "mazdaM_LightGlassNormal_Orange_Low1",
+  "mazdaM_LightGlassNormal_Red_Low1",
+  "mazdaM_Opaque_ChromeSmooth_Max1",
+  "mazdaM_Opaque_NickelRough_Max1",
+  "mazdaM_Opaque_NickelSmooth_Max1",
+  "mazdaM_Opaque_PlasticRoughBlack_Max1",
+  "mazdaM_Opaque_PlasticSmoothBlack_Max1",
+  "mazdaM_RimBadge_Max1",
+  "mazdaM_Rim_Main_Max1",
+  "mazdaM_Rim_NoTint_Max1",
+  "wheelsMazda_RX7TNR0_1993_CallipersCalliperBadgeA_Material1",
+  "wheelsMazda_RX7TNR0_1993_CallipersCalliperGloss_Material1",
+  "wheels_TNRRims_92A18NbBrakeDisc_ForgedDrilled_Material1",
+  "wheels_TNRRims_92A18NbTireBlur_Material1"
+ ],
+ "scale": 99.65393405534434,
+ "tris": 53813
+}
