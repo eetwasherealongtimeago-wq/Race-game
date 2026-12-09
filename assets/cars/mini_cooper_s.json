@@ -1,0 +1,83 @@
+{
+ "bbox": {
+  "min": [
+   -0.7002989649772644,
+   -1.4755418300628662,
+   -0.23595456779003143
+  ],
+  "max": [
+   0.7002989649772644,
+   1.574458122253418,
+   1.2542996406555176
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.5816479325294495,
+   "y": 1.0067061185836792,
+   "z": 0.23595455288887024,
+   "radius": 0.23595455288887024,
+   "width": 0.17711636424064636,
+   "spin_parts": 261,
+   "hub_parts": 5
+  },
+  "FR": {
+   "x": 0.5816479325294495,
+   "y": 1.0067061185836792,
+   "z": 0.23595455288887024,
+   "radius": 0.23595455288887024,
+   "width": 0.17711636424064636,
+   "spin_parts": 266,
+   "hub_parts": 3
+  },
+  "RL": {
+   "x": -0.5716851353645325,
+   "y": -1.0067061185836792,
+   "z": 0.23595555126667023,
+   "radius": 0.23595456779003143,
+   "width": 0.17711642384529114,
+   "spin_parts": 118,
+   "hub_parts": 22
+  },
+  "RR": {
+   "x": 0.5716851353645325,
+   "y": -1.0067061185836792,
+   "z": 0.23595555126667023,
+   "radius": 0.23595456779003143,
+   "width": 0.17711642384529114,
+   "spin_parts": 118,
+   "hub_parts": 23
+  }
+ },
+ "steer": null,
+ "materials": [
+  "CarPaint_Color_1",
+  "CarPaint_Color_2",
+  "L_HEAD_glass_light",
+  "L_IND_orange_glass",
+  "L_TAIL_Light_R",
+  "L_TAIL_glass_light",
+  "L_TAIL_red_glass",
+  "Light_R",
+  "badges",
+  "chassis",
+  "chrome",
+  "disk",
+  "glass_N",
+  "glass_light",
+  "internal",
+  "material",
+  "mirroir",
+  "orange_glass",
+  "pastillas",
+  "phong19",
+  "plastic",
+  "plate",
+  "red_glass",
+  "rims",
+  "tire",
+  "windows"
+ ],
+ "scale": 98.36848325415835,
+ "tris": 35771
+}

@@ -1,0 +1,91 @@
+{
+ "bbox": {
+  "min": [
+   -0.8812935948371887,
+   -1.8289083242416382,
+   -0.33257344365119934
+  ],
+  "max": [
+   0.881293535232544,
+   2.131091594696045,
+   1.1578211784362793
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.7385085225105286,
+   "y": 1.130229115486145,
+   "z": 0.3327045440673828,
+   "radius": 0.3325734637764981,
+   "width": 0.2846437692642212,
+   "spin_parts": 156,
+   "hub_parts": 4
+  },
+  "FR": {
+   "x": 0.7385083436965942,
+   "y": 1.130229115486145,
+   "z": 0.3327045440673828,
+   "radius": 0.3325734637764981,
+   "width": 0.2846437096595764,
+   "spin_parts": 155,
+   "hub_parts": 4
+  },
+  "RL": {
+   "x": -0.6993822455406189,
+   "y": -1.130229115486145,
+   "z": 0.3227919042110443,
+   "radius": 0.3227919340133667,
+   "width": 0.25725531578063965,
+   "spin_parts": 160,
+   "hub_parts": 6
+  },
+  "RR": {
+   "x": 0.6993820071220398,
+   "y": -1.1302292346954346,
+   "z": 0.3227919042110443,
+   "radius": 0.3227919042110443,
+   "width": 0.25725531578063965,
+   "spin_parts": 158,
+   "hub_parts": 11
+  }
+ },
+ "steer": {
+  "x": 0.32288870215415955,
+  "y": 0.22934642434120178,
+  "z": 0.733829140663147,
+  "axis": [
+   -1.2175511074019596e-05,
+   -0.9438720345497131,
+   -0.33031129837036133
+  ]
+ },
+ "materials": [
+  "L_HEAD_ac_cobra427_lights",
+  "L_TAIL_ac_cobra427_lights",
+  "L_TAIL_ac_cobra427_lightsglass",
+  "ac_cobra427_badges",
+  "ac_cobra427_badges_skin",
+  "ac_cobra427_cockpit",
+  "ac_cobra427_cockpit_glow",
+  "ac_cobra427_cockpit_skin",
+  "ac_cobra427_disc",
+  "ac_cobra427_leather",
+  "ac_cobra427_lights",
+  "ac_cobra427_lightsglass",
+  "ac_cobra427_misc",
+  "ac_cobra427_misc1",
+  "ac_cobra427_misc_skin",
+  "ac_cobra427_paint",
+  "ac_cobra427_rim",
+  "ac_cobra427_rubber_skin",
+  "ac_cobra427_steeringwheel",
+  "ac_cobra427_windscreen",
+  "generic_carpet",
+  "generic_gauge_glass",
+  "generic_mirror_skin",
+  "generic_tread",
+  "generic_tyre"
+ ],
+ "scale": 97.8156922368525,
+ "tris": 44568
+}

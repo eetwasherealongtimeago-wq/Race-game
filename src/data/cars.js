@@ -1,0 +1,315 @@
+// Car roster. Figures are period-correct approximations of the real cars.
+// Torque curves are full-load (full boost for turbo engines), rpm -> Nm.
+// Model-derived geometry (wheel positions, radius, body size) is merged in at load time.
+
+const kw = hp => hp * 0.7457;
+
+export const CLASSES = {
+  rally: 'Rally',
+  offroad: 'Off-road',
+  sports: 'Sports',
+  prototype: 'Prototype',
+  classic: 'Classic',
+  utility: 'Utility',
+};
+
+const brakes = (mass, r, g, bias, hb = 0) => ({ torque: mass * 9.81 * g * r * 1.05, bias, handbrake: hb || mass * 1.6 });
+
+export const CARS = [
+  {
+    id: 'polo_wrc', name: 'Volkswagen Polo R WRC', year: 2015, cls: 'rally', price: 220000,
+    blurb: 'A World Rally Car: 1.6 turbo with anti-lag, sequential box, active-style diffs and long-travel dampers.',
+    mass: 1200, weightFront: 0.56, cogHeight: 0.47,
+    engine: { layout: 'i4', disp: 1.6, idle: 1100, limiter: 8500, shiftUp: 8200, inertia: 0.09,
+      curve: [[0, 150], [1100, 230], [2500, 330], [3500, 400], [5000, 425], [6000, 377], [7000, 318], [8000, 255], [8800, 200]],
+      turbo: { share: 0.55, lag: 0.22, spool: 2600, full: 3800, als: true }, fric0: 14, fric1: 6 },
+    gearbox: { ratios: [2.92, 2.21, 1.79, 1.48, 1.26, 1.1], reverse: 3.0, final: 4.82, shiftTime: 0.06, type: 'sequential', straightCut: true },
+    drive: 'AWD', diffs: { split: 0.5, center: { type: 'lsd', preload: 90, lock: 0.35 }, front: { type: 'lsd', preload: 60, lock: 0.35 }, rear: { type: 'lsd', preload: 90, lock: 0.5 } },
+    susp: { freqF: 1.9, freqR: 2.0, dampF: 0.48, dampR: 0.48, bump: 0.13, droop: 0.15, arbF: 16000, arbR: 12000, rcF: 0.12, rcR: 0.14 },
+    steer: { lock: 32 }, tyres: { type: 'gravel', options: ['gravel', 'sport'], grip: 1.04 },
+    aero: { cd: 0.38, area: 1.95, clF: 0.25, clR: 0.45 },
+    brakeG: 1.5, brakeBias: 0.6, hydroHandbrake: true,
+    audio: { pipe: 2.4, muffler: 3800, rasp: 0.7, intake: 0.5, whine: 0.9, turbo: 0.5, bov: 0, crackle: 1.0 },
+  },
+  {
+    id: 'sport_quattro', name: 'Audi Sport quattro', year: 1984, cls: 'rally', price: 92000,
+    blurb: 'The short-wheelbase homologation special. Five cylinders, a big turbo and a lot of lag.',
+    mass: 1300, weightFront: 0.6, cogHeight: 0.5,
+    engine: { layout: 'i5', disp: 2.1, idle: 900, limiter: 7300, shiftUp: 7000, inertia: 0.16,
+      curve: [[0, 120], [900, 160], [2500, 290], [3700, 350], [5000, 345], [6000, 335], [6700, 321], [7400, 280]],
+      turbo: { share: 0.55, lag: 0.6, spool: 2800, full: 4200, als: false }, fric0: 14, fric1: 8 },
+    gearbox: { ratios: [3.6, 2.13, 1.46, 1.09, 0.86], reverse: 3.5, final: 3.875, shiftTime: 0.24, type: 'manual' },
+    drive: 'AWD', diffs: { split: 0.5, center: { type: 'lsd', preload: 40, lock: 0.3 }, front: { type: 'open' }, rear: { type: 'lsd', preload: 30, lock: 0.3 } },
+    susp: { freqF: 1.75, freqR: 1.85, dampF: 0.42, dampR: 0.42, bump: 0.1, droop: 0.12, arbF: 18000, arbR: 9000, rcF: 0.1, rcR: 0.12 },
+    steer: { lock: 33 }, tyres: { type: 'sport', options: ['sport', 'gravel'], grip: 1.0 },
+    aero: { cd: 0.4, area: 1.9, clF: 0.05, clR: 0.1 },
+    brakeG: 1.25, brakeBias: 0.63,
+    audio: { pipe: 2.8, muffler: 2600, rasp: 0.55, intake: 0.45, whine: 0.2, turbo: 0.7, bov: 0.8, crackle: 0.4 },
+  },
+  {
+    id: 'impreza_22b', name: 'Subaru Impreza 22B STi', year: 1998, cls: 'rally', price: 74000,
+    blurb: 'A widened coupe built to celebrate three rally titles. Boxer rumble, driver-controlled centre diff.',
+    mass: 1270, weightFront: 0.6, cogHeight: 0.48,
+    engine: { layout: 'flat4', disp: 2.2, idle: 850, limiter: 7900, shiftUp: 7400, inertia: 0.14,
+      curve: [[0, 120], [850, 160], [2000, 250], [3200, 363], [4500, 355], [6000, 328], [7000, 295], [8000, 255]],
+      turbo: { share: 0.48, lag: 0.5, spool: 2400, full: 3600, als: false }, fric0: 13, fric1: 7 },
+    gearbox: { ratios: [3.083, 1.944, 1.434, 1.1, 0.868], reverse: 3.55, final: 3.9, shiftTime: 0.22, type: 'manual' },
+    drive: 'AWD', diffs: { split: 0.36, center: { type: 'lsd', preload: 40, lock: 0.3 }, front: { type: 'lsd', preload: 20, lock: 0.2 }, rear: { type: 'lsd', preload: 40, lock: 0.4 } },
+    susp: { freqF: 1.85, freqR: 1.95, dampF: 0.42, dampR: 0.42, bump: 0.1, droop: 0.12, arbF: 18000, arbR: 12000, rcF: 0.1, rcR: 0.12 },
+    steer: { lock: 33 }, tyres: { type: 'sport', options: ['sport', 'gravel'], grip: 1.0 },
+    aero: { cd: 0.36, area: 1.95, clF: 0.04, clR: 0.12 },
+    brakeG: 1.35, brakeBias: 0.64,
+    audio: { pipe: 2.6, muffler: 2400, rasp: 0.5, intake: 0.5, whine: 0.2, turbo: 0.6, bov: 0.7, crackle: 0.3 },
+  },
+  {
+    id: 'mini_cooper_s', name: 'Austin Mini Cooper S', year: 1965, cls: 'rally', price: 12500,
+    blurb: 'Ten-inch wheels, front-wheel drive and a 1275 cc engine. Light enough to dance on loose surfaces.',
+    mass: 650, weightFront: 0.62, cogHeight: 0.47,
+    engine: { layout: 'i4', disp: 1.3, idle: 850, limiter: 7000, shiftUp: 6600, inertia: 0.1,
+      curve: [[0, 50], [850, 72], [2000, 95], [3000, 108], [4500, 104], [5800, 94], [6600, 80], [7200, 66]], fric0: 6, fric1: 4 },
+    gearbox: { ratios: [3.33, 2.09, 1.35, 1.0], reverse: 3.35, final: 3.765, shiftTime: 0.26, type: 'manual' },
+    drive: 'FWD', diffs: { front: { type: 'open' } },
+    susp: { freqF: 2.1, freqR: 2.2, dampF: 0.36, dampR: 0.36, bump: 0.07, droop: 0.08, arbF: 7000, arbR: 4000, rcF: 0.08, rcR: 0.12 },
+    steer: { lock: 36 }, tyres: { type: 'vintage', options: ['vintage', 'gravel'], grip: 1.02 },
+    aero: { cd: 0.42, area: 1.6, clF: -0.04, clR: -0.04 },
+    brakeG: 1.05, brakeBias: 0.66,
+    audio: { pipe: 2.0, muffler: 2000, rasp: 0.45, intake: 0.6, whine: 0.35, turbo: 0, bov: 0, crackle: 0.2 },
+  },
+  {
+    id: 'hoggar', name: 'Peugeot Hoggar', year: 2003, cls: 'offroad', price: 118000,
+    blurb: 'A carbon sand buggy concept with a turbodiesel driving each axle. Huge torque, huge travel.',
+    mass: 1300, weightFront: 0.48, cogHeight: 0.62,
+    engine: { layout: 'diesel', disp: 4.0, idle: 800, limiter: 4800, shiftUp: 4400, inertia: 0.32, diesel: true,
+      curve: [[0, 250], [800, 380], [1500, 700], [2000, 800], [3000, 760], [4000, 632], [4600, 500], [5000, 380]],
+      turbo: { share: 0.42, lag: 0.55, spool: 1300, full: 2100 }, fric0: 30, fric1: 14 },
+    gearbox: { ratios: [3.8, 2.3, 1.55, 1.15, 0.9, 0.74], reverse: 3.6, final: 3.9, shiftTime: 0.2, type: 'sequential' },
+    drive: 'AWD', diffs: { split: 0.5, center: { type: 'lsd', preload: 200, lock: 0.8 }, front: { type: 'lsd', preload: 80, lock: 0.4 }, rear: { type: 'lsd', preload: 100, lock: 0.5 } },
+    susp: { freqF: 1.3, freqR: 1.4, dampF: 0.45, dampR: 0.45, bump: 0.18, droop: 0.2, arbF: 9000, arbR: 7000, rcF: 0.2, rcR: 0.22 },
+    steer: { lock: 34 }, tyres: { type: 'offroad', options: ['offroad', 'gravel'], grip: 1.0 },
+    aero: { cd: 0.6, area: 2.4, clF: 0, clR: 0 },
+    brakeG: 1.2, brakeBias: 0.58,
+    audio: { pipe: 2.2, muffler: 1800, rasp: 0.35, intake: 0.5, whine: 0.5, turbo: 0.8, bov: 0, crackle: 0 },
+  },
+  {
+    id: 'ranger_dakar', name: 'Ford Ranger Dakar', year: 2014, cls: 'offroad', price: 165000,
+    blurb: 'A rally-raid pickup: five-litre V8, quarter-metre of wheel travel and a cockpit built for the desert.',
+    mass: 1900, weightFront: 0.55, cogHeight: 0.72,
+    engine: { layout: 'v8', disp: 5.0, idle: 850, limiter: 7000, shiftUp: 6600, inertia: 0.22,
+      curve: [[0, 250], [850, 330], [1500, 400], [3000, 500], [4250, 540], [5000, 500], [6000, 398], [6800, 340], [7200, 300]], fric0: 22, fric1: 11 },
+    gearbox: { ratios: [3.5, 2.4, 1.8, 1.4, 1.15, 0.95], reverse: 3.4, final: 4.3, shiftTime: 0.09, type: 'sequential', straightCut: true },
+    drive: 'AWD', diffs: { split: 0.5, center: { type: 'lsd', preload: 150, lock: 0.6 }, front: { type: 'lsd', preload: 80, lock: 0.4 }, rear: { type: 'lsd', preload: 120, lock: 0.6 } },
+    susp: { freqF: 1.25, freqR: 1.3, dampF: 0.5, dampR: 0.5, bump: 0.2, droop: 0.22, arbF: 12000, arbR: 9000, rcF: 0.22, rcR: 0.25 },
+    steer: { lock: 33 }, tyres: { type: 'offroad', options: ['offroad', 'gravel'], grip: 1.0 },
+    aero: { cd: 0.55, area: 3.0, clF: 0, clR: 0.05 },
+    brakeG: 1.2, brakeBias: 0.6,
+    audio: { pipe: 3.2, muffler: 3000, rasp: 0.6, intake: 0.4, whine: 0.8, turbo: 0, bov: 0, crackle: 0.6 },
+  },
+  {
+    id: 'rx7_fd', name: 'Mazda RX-7 Spirit R', year: 2002, cls: 'sports', price: 46000,
+    blurb: 'The final edition of the twin-rotor, twin-turbo coupe. Low, balanced and happiest near the redline.',
+    mass: 1270, weightFront: 0.5, cogHeight: 0.44,
+    engine: { layout: 'rotary', disp: 1.3, idle: 900, limiter: 8200, shiftUp: 7900, inertia: 0.1,
+      curve: [[0, 110], [900, 150], [2000, 210], [3500, 285], [5000, 314], [6500, 302], [7500, 272], [8300, 230]],
+      turbo: { share: 0.5, lag: 0.45, spool: 2500, full: 4000 }, fric0: 10, fric1: 6 },
+    gearbox: { ratios: [3.483, 2.015, 1.391, 1.0, 0.719], reverse: 3.288, final: 4.1, shiftTime: 0.2, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 50, lock: 0.45 } },
+    susp: { freqF: 2.0, freqR: 2.1, dampF: 0.42, dampR: 0.42, bump: 0.08, droop: 0.09, arbF: 22000, arbR: 14000, rcF: 0.06, rcR: 0.1 },
+    steer: { lock: 32 }, tyres: { type: 'sport', options: ['sport'], grip: 1.0 },
+    aero: { cd: 0.31, area: 1.85, clF: 0.04, clR: 0.12 },
+    brakeG: 1.35, brakeBias: 0.62,
+    audio: { pipe: 2.6, muffler: 3200, rasp: 0.6, intake: 0.4, whine: 0.2, turbo: 0.6, bov: 0.6, crackle: 0.5 },
+  },
+  {
+    id: 'ae86', name: 'Toyota Sprinter Trueno', year: 1985, cls: 'sports', price: 19000,
+    blurb: 'A light rear-drive hatch with a revvy twin-cam four. Modest power, endless balance.',
+    mass: 940, weightFront: 0.53, cogHeight: 0.48,
+    engine: { layout: 'i4', disp: 1.6, idle: 850, limiter: 7800, shiftUp: 7500, inertia: 0.1,
+      curve: [[0, 70], [850, 100], [1500, 115], [3000, 132], [5200, 149], [6600, 139], [7600, 118], [8000, 105]], fric0: 8, fric1: 5 },
+    gearbox: { ratios: [3.587, 2.022, 1.384, 1.0, 0.861], reverse: 3.484, final: 4.3, shiftTime: 0.22, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 30, lock: 0.4 } },
+    susp: { freqF: 1.9, freqR: 2.0, dampF: 0.4, dampR: 0.4, bump: 0.08, droop: 0.1, arbF: 14000, arbR: 9000, rcF: 0.06, rcR: 0.12 },
+    steer: { lock: 34 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 0.98 },
+    aero: { cd: 0.36, area: 1.75, clF: 0, clR: 0.02 },
+    brakeG: 1.2, brakeBias: 0.62,
+    audio: { pipe: 2.4, muffler: 3000, rasp: 0.55, intake: 0.65, whine: 0.2, turbo: 0, bov: 0, crackle: 0.3 },
+  },
+  {
+    id: 'm3_e30', name: 'BMW M3 Sport Evolution', year: 1990, cls: 'sports', price: 52000,
+    blurb: 'The touring-car homologation saloon: a high-revving four, a dogleg gearbox and a stiff, precise chassis.',
+    mass: 1200, weightFront: 0.52, cogHeight: 0.48,
+    engine: { layout: 'i4', disp: 2.5, idle: 900, limiter: 7400, shiftUp: 7150, inertia: 0.12,
+      curve: [[0, 120], [900, 170], [1500, 190], [3000, 225], [4750, 245], [6750, 229], [7400, 205]], fric0: 12, fric1: 7 },
+    gearbox: { ratios: [3.72, 2.4, 1.77, 1.26, 1.0], reverse: 4.23, final: 3.25, shiftTime: 0.22, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 40, lock: 0.25 } },
+    susp: { freqF: 2.1, freqR: 2.2, dampF: 0.42, dampR: 0.42, bump: 0.08, droop: 0.09, arbF: 22000, arbR: 13000, rcF: 0.06, rcR: 0.1 },
+    steer: { lock: 33 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.0 },
+    aero: { cd: 0.33, area: 1.95, clF: 0.04, clR: 0.1 },
+    brakeG: 1.3, brakeBias: 0.62,
+    audio: { pipe: 2.8, muffler: 3200, rasp: 0.6, intake: 0.6, whine: 0.2, turbo: 0, bov: 0, crackle: 0.3 },
+  },
+  {
+    id: 'golf_gti', name: 'Volkswagen Golf GTI', year: 1976, cls: 'sports', price: 15500,
+    blurb: 'The original hot hatch. Fuel-injected 1.6, front-wheel drive, eight hundred kilos.',
+    mass: 810, weightFront: 0.62, cogHeight: 0.5,
+    engine: { layout: 'i4', disp: 1.6, idle: 850, limiter: 6900, shiftUp: 6500, inertia: 0.11,
+      curve: [[0, 70], [850, 95], [3000, 128], [5000, 137], [6100, 127], [6900, 106]], fric0: 8, fric1: 5 },
+    gearbox: { ratios: [3.45, 2.12, 1.44, 1.13, 0.91], reverse: 3.17, final: 3.9, shiftTime: 0.25, type: 'manual' },
+    drive: 'FWD', diffs: { front: { type: 'open' } },
+    susp: { freqF: 1.7, freqR: 1.9, dampF: 0.36, dampR: 0.36, bump: 0.08, droop: 0.1, arbF: 9000, arbR: 9000, rcF: 0.08, rcR: 0.12 },
+    steer: { lock: 35 }, tyres: { type: 'road', options: ['road', 'sport'], grip: 1.0 },
+    aero: { cd: 0.42, area: 1.8, clF: -0.03, clR: -0.02 },
+    brakeG: 1.15, brakeBias: 0.66,
+    audio: { pipe: 2.2, muffler: 2400, rasp: 0.4, intake: 0.5, whine: 0.25, turbo: 0, bov: 0, crackle: 0.15 },
+  },
+  {
+    id: 'p919', name: 'Porsche 919 Hybrid', year: 2015, cls: 'prototype', price: 650000,
+    blurb: 'Le Mans prototype: a 2.0 V4 turbo drives the rear, an electric motor adds drive to the front at speed.',
+    mass: 875, weightFront: 0.45, cogHeight: 0.29,
+    engine: { layout: 'v4', disp: 2.0, idle: 2500, limiter: 9800, shiftUp: 9500, inertia: 0.06,
+      curve: [[0, 200], [2500, 300], [4000, 380], [6000, 420], [8000, 420], [9000, 390], [9800, 350]],
+      turbo: { share: 0.35, lag: 0.18, spool: 3500, full: 5000, als: false }, fric0: 14, fric1: 6 },
+    gearbox: { ratios: [2.8, 2.15, 1.75, 1.47, 1.27, 1.12, 1.0], reverse: 3.0, final: 3.4, shiftTime: 0.045, type: 'sequential', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 120, lock: 0.4 } },
+    hybrid: { torque: 1800, minSpeed: 33 },
+    susp: { freqF: 3.6, freqR: 3.8, dampF: 0.6, dampR: 0.6, bump: 0.04, droop: 0.05, arbF: 50000, arbR: 38000, rcF: 0.05, rcR: 0.08 },
+    steer: { lock: 22 }, tyres: { type: 'slick', options: ['slick'], grip: 1.08 },
+    aero: { cd: 0.42, area: 1.95, clF: 1.45, clR: 2.05 },
+    brakeG: 1.9, brakeBias: 0.58,
+    audio: { pipe: 2.0, muffler: 4200, rasp: 0.75, intake: 0.35, whine: 1.0, turbo: 0.35, bov: 0, crackle: 0.2, electric: 1 },
+  },
+  {
+    id: 'gt1_98', name: 'Porsche 911 GT1', year: 1998, cls: 'prototype', price: 420000,
+    blurb: 'A carbon-tub GT racer that won Le Mans outright. Twin-turbo flat six mounted mid-ship.',
+    mass: 950, weightFront: 0.42, cogHeight: 0.34,
+    engine: { layout: 'flat6', disp: 3.2, idle: 1200, limiter: 8200, shiftUp: 7900, inertia: 0.08,
+      curve: [[0, 250], [1200, 330], [3000, 480], [4250, 600], [6000, 580], [7200, 537], [8200, 470]],
+      turbo: { share: 0.5, lag: 0.32, spool: 3000, full: 4400 }, fric0: 16, fric1: 8 },
+    gearbox: { ratios: [2.9, 2.1, 1.65, 1.36, 1.15, 1.0], reverse: 3.0, final: 3.44, shiftTime: 0.05, type: 'sequential', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 100, lock: 0.45 } },
+    susp: { freqF: 3.1, freqR: 3.3, dampF: 0.58, dampR: 0.58, bump: 0.05, droop: 0.06, arbF: 42000, arbR: 30000, rcF: 0.05, rcR: 0.08 },
+    steer: { lock: 24 }, tyres: { type: 'slick', options: ['slick'], grip: 1.04 },
+    aero: { cd: 0.48, area: 1.9, clF: 0.95, clR: 1.55 },
+    brakeG: 1.8, brakeBias: 0.6,
+    audio: { pipe: 2.2, muffler: 4000, rasp: 0.7, intake: 0.4, whine: 0.9, turbo: 0.55, bov: 0.3, crackle: 0.5 },
+  },
+  {
+    id: 'cobra427', name: 'AC Shelby Cobra 427', year: 1965, cls: 'classic', price: 128000,
+    blurb: 'Seven litres of American V8 in a small British roadster. Very fast, very honest, very easy to spin.',
+    mass: 1070, weightFront: 0.48, cogHeight: 0.45,
+    engine: { layout: 'v8', disp: 7.0, idle: 750, limiter: 6600, shiftUp: 6200, inertia: 0.24,
+      curve: [[0, 300], [750, 420], [1500, 520], [2500, 610], [3700, 650], [5000, 600], [6000, 505], [6600, 440]], fric0: 24, fric1: 12 },
+    gearbox: { ratios: [2.32, 1.69, 1.29, 1.0], reverse: 2.32, final: 3.54, shiftTime: 0.3, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 30, lock: 0.3 } },
+    susp: { freqF: 1.8, freqR: 1.9, dampF: 0.36, dampR: 0.36, bump: 0.08, droop: 0.1, arbF: 15000, arbR: 6000, rcF: 0.08, rcR: 0.12 },
+    steer: { lock: 30 }, tyres: { type: 'vintage', options: ['vintage', 'road'], grip: 1.08 },
+    aero: { cd: 0.53, area: 1.6, clF: -0.15, clR: -0.1 },
+    brakeG: 1.1, brakeBias: 0.62,
+    audio: { pipe: 3.0, muffler: 2600, rasp: 0.75, intake: 0.5, whine: 0.2, turbo: 0, bov: 0, crackle: 0.7 },
+  },
+  {
+    id: 'miura', name: 'Lamborghini Miura P400', year: 1968, cls: 'classic', price: 155000,
+    blurb: 'The first mid-engined supercar: a transverse V12 behind the cabin and six carburettors.',
+    mass: 1250, weightFront: 0.42, cogHeight: 0.45,
+    engine: { layout: 'v12', disp: 3.9, idle: 900, limiter: 7800, shiftUp: 7500, inertia: 0.13,
+      curve: [[0, 160], [900, 220], [2000, 270], [3500, 330], [5100, 370], [7000, 356], [7800, 318]], fric0: 16, fric1: 9 },
+    gearbox: { ratios: [2.52, 1.735, 1.225, 0.97, 0.815], reverse: 2.69, final: 4.08, shiftTime: 0.28, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 25, lock: 0.25 } },
+    susp: { freqF: 1.7, freqR: 1.8, dampF: 0.36, dampR: 0.36, bump: 0.08, droop: 0.1, arbF: 14000, arbR: 9000, rcF: 0.06, rcR: 0.1 },
+    steer: { lock: 30 }, tyres: { type: 'vintage', options: ['vintage', 'road'], grip: 1.05 },
+    aero: { cd: 0.38, area: 1.7, clF: -0.22, clR: -0.05 },
+    brakeG: 1.12, brakeBias: 0.6,
+    audio: { pipe: 2.6, muffler: 3600, rasp: 0.55, intake: 0.85, whine: 0.3, turbo: 0, bov: 0, crackle: 0.35 },
+  },
+  {
+    id: 'beetle', name: 'Volkswagen Beetle 1500', year: 1968, cls: 'classic', price: 8500,
+    blurb: 'Air-cooled flat four in the tail, swing axles at the back. Slow, durable and lively when pushed.',
+    mass: 840, weightFront: 0.42, cogHeight: 0.52,
+    engine: { layout: 'flat4', disp: 1.5, idle: 850, limiter: 4900, shiftUp: 4500, inertia: 0.14, aircooled: true,
+      curve: [[0, 55], [850, 80], [2000, 100], [2600, 105], [4200, 89], [4900, 74]], fric0: 7, fric1: 5 },
+    gearbox: { ratios: [3.8, 2.06, 1.26, 0.89], reverse: 3.88, final: 4.125, shiftTime: 0.32, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'open' } },
+    susp: { freqF: 1.5, freqR: 1.6, dampF: 0.32, dampR: 0.32, bump: 0.09, droop: 0.11, arbF: 6000, arbR: 0, rcF: 0.08, rcR: 0.3 },
+    steer: { lock: 34 }, tyres: { type: 'vintage', options: ['vintage', 'gravel'], grip: 0.95 },
+    aero: { cd: 0.48, area: 1.8, clF: -0.05, clR: -0.02 },
+    brakeG: 0.95, brakeBias: 0.6,
+    audio: { pipe: 1.8, muffler: 1800, rasp: 0.35, intake: 0.3, whine: 0.3, turbo: 0, bov: 0, crackle: 0.1 },
+  },
+  {
+    id: 'express_van', name: 'Chevrolet Express Cargo Van', year: 2003, cls: 'utility', price: 16000,
+    blurb: 'Two and a half tonnes of commercial van with a V8 and a four-speed automatic. Brake early.',
+    mass: 2600, weightFront: 0.55, cogHeight: 0.85,
+    engine: { layout: 'v8', disp: 4.8, idle: 650, limiter: 5700, shiftUp: 5200, inertia: 0.25,
+      curve: [[0, 220], [650, 280], [1000, 300], [2500, 370], [4000, 400], [5200, 391], [5700, 350]], fric0: 20, fric1: 10 },
+    gearbox: { ratios: [3.06, 1.63, 1.0, 0.7], reverse: 2.29, final: 3.73, shiftTime: 0.35, type: 'auto' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 10, lock: 0.5 } },
+    susp: { freqF: 1.35, freqR: 1.5, dampF: 0.3, dampR: 0.32, bump: 0.1, droop: 0.12, arbF: 30000, arbR: 0, rcF: 0.12, rcR: 0.25 },
+    steer: { lock: 38 }, tyres: { type: 'road', options: ['road', 'offroad'], grip: 0.95 },
+    aero: { cd: 0.45, area: 4.3, clF: -0.05, clR: -0.05 },
+    brakeG: 0.95, brakeBias: 0.65,
+    audio: { pipe: 3.6, muffler: 1400, rasp: 0.3, intake: 0.35, whine: 0.3, turbo: 0, bov: 0, crackle: 0 },
+  },
+];
+
+export const CAR_BY_ID = Object.fromEntries(CARS.map(c => [c.id, c]));
+
+// Builds the physics spec from the roster entry, the model geometry and a tuning setup.
+export function buildSpec(car, geo, tune = {}) {
+  const t = { ...defaultTune(car), ...tune };
+  const r = geo.wheels.reduce((a, w) => a + w.r, 0) / 4;
+  const spec = structuredClone(car);
+  spec.geo = geo;
+  spec.wheelInertia = r * r * (car.mass > 1800 ? 22 : car.mass < 900 ? 11 : 15);
+  spec.gearbox.final = car.gearbox.final * t.finalDrive;
+  spec.diffs = structuredClone(car.diffs);
+  for (const k of ['front', 'rear', 'center']) {
+    const d = spec.diffs[k];
+    if (d && d.type === 'lsd') d.lock = Math.min(0.95, d.lock * t.diffLock);
+  }
+  spec.susp.freqF *= t.springF; spec.susp.freqR *= t.springR;
+  spec.susp.dampF *= t.damper; spec.susp.dampR *= t.damper;
+  spec.susp.arbF *= t.arbF; spec.susp.arbR *= t.arbR;
+  spec.cogHeight = car.cogHeight + (t.rideHeight - 1) * 0.04;
+  spec.aero.clF = car.aero.clF * (car.aero.clF > 0.2 ? t.aero : 1);
+  spec.aero.clR = car.aero.clR * (car.aero.clR > 0.2 ? t.aero : 1);
+  spec.aero.cd = car.aero.cd * (car.aero.clR > 0.2 ? 0.85 + 0.15 * t.aero : 1);
+  spec.brakes = brakes(car.mass, r, car.brakeG ?? 1.3, t.brakeBias, car.hydroHandbrake ? car.mass * 2.6 : 0);
+  spec.tyres = { ...car.tyres, type: t.tyre };
+  spec.steer = { ...car.steer, lock: car.steer.lock * t.steerLock };
+  return spec;
+}
+
+export function defaultTune(car) {
+  return { finalDrive: 1, diffLock: 1, springF: 1, springR: 1, damper: 1, arbF: 1, arbR: 1, rideHeight: 1,
+    aero: 1, brakeBias: car.brakeBias ?? 0.62, tyre: car.tyres.type, steerLock: 1 };
+}
+
+// Converts pipeline metadata (Blender frame) to the game frame (+X right, +Y up, -Z forward).
+export function geoFromMeta(meta) {
+  const order = ['FL', 'FR', 'RL', 'RR'];
+  const wheels = order.map(k => {
+    const w = meta.wheels[k];
+    return { x: w.x, y: w.z, z: -w.y, r: w.radius, w: Math.max(0.15, w.width) };
+  });
+  // centre laterally on the wheel track (some models are slightly off-centre)
+  const offsetX = wheels.reduce((a, w) => a + w.x, 0) / 4;
+  for (const w of wheels) w.x -= offsetX;
+  const mn = meta.bbox.min, mx = meta.bbox.max;
+  return {
+    wheels,
+    offsetX,
+    length: mx[1] - mn[1],
+    width: mx[0] - mn[0],
+    height: mx[2],
+    centerZ: -(mn[1] + mx[1]) / 2,
+    steer: meta.steer ? { x: meta.steer.x, y: meta.steer.z, z: -meta.steer.y, axis: [meta.steer.axis[0], meta.steer.axis[2], -meta.steer.axis[1]] } : null,
+  };
+}
+
+// Rough performance index used to group cars for events (higher = quicker).
+export function perfIndex(car) {
+  const peak = Math.max(...car.engine.curve.map(([rpm, t]) => rpm * t)) * 2 * Math.PI / 60 / 1000; // kW
+  const pw = peak / car.mass * 1000;
+  const aero = (car.aero.clF + car.aero.clR) * 40;
+  const g = { road: 0, vintage: -10, sport: 15, gravel: 5, offroad: 0, slick: 40 }[car.tyres.type] || 0;
+  return Math.round(pw * 1.6 + aero + g + 80);
+}

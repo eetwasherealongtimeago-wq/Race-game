@@ -1,0 +1,95 @@
+{
+ "bbox": {
+  "min": [
+   -0.818584144115448,
+   -1.7999987602233887,
+   -0.26830989122390747
+  ],
+  "max": [
+   0.818584144115448,
+   1.910001516342163,
+   1.3227367401123047
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.675366997718811,
+   "y": 1.1857054233551025,
+   "z": 0.26830989122390747,
+   "radius": 0.2683098763227463,
+   "width": 0.196955144405365,
+   "spin_parts": 97,
+   "hub_parts": 16
+  },
+  "FR": {
+   "x": 0.6753672361373901,
+   "y": 1.1857051849365234,
+   "z": 0.26830989122390747,
+   "radius": 0.2683098763227463,
+   "width": 0.196955144405365,
+   "spin_parts": 96,
+   "hub_parts": 16
+  },
+  "RL": {
+   "x": -0.6502687931060791,
+   "y": -1.1857054233551025,
+   "z": 0.26830989122390747,
+   "radius": 0.2683098763227463,
+   "width": 0.18405455350875854,
+   "spin_parts": 96,
+   "hub_parts": 16
+  },
+  "RR": {
+   "x": 0.6502685546875,
+   "y": -1.1857054233551025,
+   "z": 0.26830989122390747,
+   "radius": 0.2683098763227463,
+   "width": 0.18405455350875854,
+   "spin_parts": 96,
+   "hub_parts": 16
+  }
+ },
+ "steer": {
+  "x": -0.3197239637374878,
+  "y": 0.33095836639404297,
+  "z": 0.7998040318489075,
+  "axis": [
+   -0.00047810692922212183,
+   -0.8895015120506287,
+   0.4569319784641266
+  ]
+ },
+ "materials": [
+  "L_HEAD_vM_LightGlassNormal_Clear_Low1",
+  "L_IND_vM_LightGlassNormal_OuterOrange_Low1",
+  "L_TAIL_vM_LightGlassNormal_Clear_Low1",
+  "L_TAIL_vM_LightGlassNormal_OuterRed_Low1",
+  "breaks",
+  "disk",
+  "tire",
+  "vM_Badge_Max1",
+  "vM_CarPaint_Max1",
+  "vM_CarPaint_Trim_CarbonA_Max1",
+  "vM_CarPaint_Trim_PlasticRoughBlack_Max1",
+  "vM_CarPaint_Trim_PlasticSmoothBlack_Max1",
+  "vM_Chassis_Max1",
+  "vM_Engine_Max1",
+  "vM_GlassOpaque_Mirror_Max1",
+  "vM_Glass_WindowFront_Low1",
+  "vM_Interior_Max1",
+  "vM_LightBucket_Max_002",
+  "vM_LightGlassNormal_Clear_Low1",
+  "vM_LightGlassNormal_OuterOrange_Low1",
+  "vM_LightGlassNormal_OuterRed_Low1",
+  "vM_Opaque_AluminumSmooth_Max1",
+  "vM_Opaque_ChromeSmooth_Max1",
+  "vM_Opaque_NickelRough_Max1",
+  "vM_Opaque_NickelSmooth_Max1",
+  "vM_Opaque_PlasticRoughBlack_Max1",
+  "vM_Opaque_PlasticSmoothBlack_Max1",
+  "vM_Rim_Main_Max1",
+  "vM_Rim_Secondary_Max1"
+ ],
+ "scale": 100.13825674693197,
+ "tris": 48428
+}
