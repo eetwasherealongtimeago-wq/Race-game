@@ -406,7 +406,8 @@ export class Vehicle {
       const s = w._comp;
       const vs = (w.s - w.sPrev) / dt;
       let Fs = w.F0 + w.k * s + (vs > 0 ? w.cBump : w.cReb) * vs;
-      if (s > w.bump) Fs += (s - w.bump) * w.k * 12 + vs * w.cBump * 2;
+      if (s > w.bump) Fs += Math.min(s - w.bump, 0.08) * w.k * 12 + Math.max(0, vs) * w.cBump * 2;
+      Fs = Math.min(Fs, w.F0 * 14);
       if (s < -w.droop) Fs = 0;
       const other = sw[w.i ^ 1];
       const arb = w.front ? arbF : arbR;
