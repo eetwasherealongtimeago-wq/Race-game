@@ -361,6 +361,8 @@ claude-share { --claude-color: var(--ink); --claude-background: var(--g2); --cla
 
 /* car browser: makers on the left, cars grouped by maker beside them */
 .menu main.cars { grid-template-columns: 520px 320px 1fr; }
+.cars .spec { max-height: calc(100% - 54px); overflow-y: auto; }
+@media (max-height: 640px) and (min-width: 821px) { .cars .spec, .upg .spec { margin-top: 0; max-height: 100%; } }
 .menu:has(main.cars) { background: linear-gradient(90deg, rgba(14,15,17,.95) 0, rgba(14,15,17,.88) 520px, rgba(14,15,17,0) 900px); }
 .panel.browse { width: 520px; display: grid; grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px 12px; }
 .filters { grid-column: 1 / 3; display: flex; align-items: center; gap: 10px; }

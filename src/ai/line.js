@@ -82,6 +82,7 @@ export function carCapability(spec) {
     tyreIdx: tyreIndex(spec.tyres.type),
     grip: spec.tyres.grip ?? 1,
     loose: spec.tyres.loose ?? 0,
+    wetLoss: spec.tyres.type === 'slick' ? 1.6 : 1, // as in the tyre model
     brakeG: spec.brakeG ?? 1.1,
   };
 }
@@ -108,7 +109,7 @@ export class SpeedProfile {
     this.kv = kv2;
     for (let i = 0; i < n; i++) {
       const S = SURFACES[t.surf[i]];
-      mu[i] = S.grip[cap.tyreIdx] * cap.grip * (1 + cap.loose * S.loose) * (1 - S.wetLoss * wet) * pace * 0.93;
+      mu[i] = S.grip[cap.tyreIdx] * cap.grip * (1 + cap.loose * S.loose) * (1 - S.wetLoss * wet * cap.wetLoss) * pace * 0.93;
       const k = Math.abs(line.k[i]);
       const den = k - mu[i] * cap.cl / cap.mass - mu[i] * kv2[i];
       v[i] = den > 1e-5 ? Math.min(vtop, Math.sqrt(mu[i] * G / den)) : vtop;

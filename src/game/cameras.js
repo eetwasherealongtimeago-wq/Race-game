@@ -49,7 +49,7 @@ export class CameraRig {
 
   set(mode) { this.mode = mode; this.reset = true; }
 
-  // trackside camera spots: outside the barrier, every ~170 m, alternating sides
+  // trackside camera spots: along the barrier, every ~170 m, alternating sides
   placeTv(track) {
     const out = [];
     const L = track.length, n = Math.max(6, Math.round(L / 170));
@@ -63,7 +63,8 @@ export class CameraRig {
       const bar = side > 0 ? track.barR[i] : track.barL[i];
       const st = track.struct?.[i];
       if (st) { const p = track.pointAt(s, side * (track.w[i] + 0.7), {}); out.push({ s, x: p.x, y: p.y + (st === 3 ? 3.1 : 3.6 + (k % 3)), z: p.z }); continue; }
-      const d = side * (isFinite(bar) ? bar + 4 : track.w[i] + 9);
+      // at a circuit the camera stands just inside the barrier, clear of the debris fence on top of it
+      const d = side * (!isFinite(bar) ? track.w[i] + 9 : track.kind === 'rally' ? bar + 4 : bar - 0.6);
       const p = track.pointAt(s, d, {});
       track.groundAt(p.x, p.z, _g);
       out.push({ s, x: p.x, y: _g.h + 3.2 + (k % 3) * 1.6, z: p.z });

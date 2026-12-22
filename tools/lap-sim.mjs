@@ -19,10 +19,10 @@ const parse = (car, s) => !s ? {} : s === 'full' ? maxed(car) : SECTIONS[s] ? ma
 for (const sp of specs) {
   const [id, what, set] = sp.split(':'), base = CAR_BY_ID[id], car = upgradedCar(base, parse(base, what));
   const geo = geoFromMeta(JSON.parse(fs.readFileSync(new URL(`../assets/cars/${id}.json`, import.meta.url))));
-  const v = new Vehicle(buildSpec(car, geo, parse(null, set)), { wetness: 0, groundAt: (x, z, o) => track.groundAt(x, z, o) });
+  const v = new Vehicle(buildSpec(car, geo, parse(null, set)), { wetness: +(process.env.WET || 0), groundAt: (x, z, o) => track.groundAt(x, z, o) });
   const p = {}, s0 = track.closed ? -60 : 6;
   track.pointAt(s0, 0, p); v.place(new THREE.Vector3(p.x, p.y, p.z), p.heading);
-  const ai = new AIDriver(v, track, line, { name: 'Sim', pace: 0.96, aggression: 0.4, consistency: 1, wet: 0.8, seed: 3 });
+  const ai = new AIDriver(v, track, line, { name: 'Sim', pace: 0.96, aggression: 0.4, consistency: 1, wet: 0.8, seed: 3 }, { wetness: +(process.env.WET || 0) });
   ai.hint = track.sampleAt(s0); Object.assign(v.assists, { abs: true, tcs: 'full', autoGear: true, autoClutch: true });
   let t = 0, prog = s0, last = null, start = null, top = 0, off = 0, spins = 0, lap = null, err = '', offT = -9;
   const hist = [];
