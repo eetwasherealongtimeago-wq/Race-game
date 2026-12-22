@@ -16,8 +16,9 @@ else {
   const loc = Q.get('loc') || (mode === 'rally' ? 'rally' : 'circuit');
   const car = Q.get('car') || (loc === 'rally' ? 'polo_wrc' : 'm3_e30');
   const n = +(Q.get('ai') ?? 5);
-  const field = DRIVERS.slice(0, n).map((p, i) => ({ carId: Q.get('aicar') || car, persona: p, name: p.name, paint: { hue: (0.11 + i * 0.137) % 1 } }));
-  const rivals = DRIVERS.slice(0, 9).map(p => ({ ...p, carId: Q.get('aicar') || car }));
+  const aicars = (Q.get('aicar') || car).split(',');
+  const field = DRIVERS.slice(0, n).map((p, i) => ({ carId: aicars[i % aicars.length], persona: p, name: p.name, paint: { hue: (0.11 + i * 0.137) % 1 } }));
+  const rivals = DRIVERS.slice(0, 9).map(p => ({ ...p, carId: aicars[0] }));
   app.startSession({
     mode, location: loc, layout: Q.get('layout') || undefined, laps: +(Q.get('laps') || 3), grid: Q.get('grid') || 'middle',
     player: { carId: car, name: 'You' }, field, rivals, bot: !!Q.get('bot'),

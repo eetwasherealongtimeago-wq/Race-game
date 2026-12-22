@@ -118,7 +118,7 @@ export class CarView {
       else if ((k = order.indexOf(n.replace('hub_', ''))) >= 0 && n.startsWith('hub_')) this.hubs[k] = { node: o, rest: o.position.clone() };
       else if (n === 'steer') this.steerNode = { node: o, rest: o.quaternion.clone() };
     });
-    for (const m of this.lights.tail) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); }
+    for (const m of this.lights.tail) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); m.emissiveMap ??= m.map; }
     for (const m of this.lights.head) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); }
     if (geo.steer) this.steerAxis = new THREE.Vector3(...geo.steer.axis).normalize();
     this.headOn = false;
@@ -193,8 +193,8 @@ export class CarView {
       this.steerNode.node.quaternion.copy(this.steerNode.rest).premultiply(_q.setFromAxisAngle(this.steerAxis, ang));
     }
     const braking = v.input.brake > 0.05 && v.fwdSpeed > -0.5;
-    const tailI = braking ? 3.5 : this.headOn ? 0.9 : 0;
-    for (const m of this.lights.tail) { m.emissive.setRGB(1, 0.05, 0.02); m.emissiveIntensity = tailI; }
+    const tailI = braking ? 1.5 : this.headOn ? 0.4 : 0; // higher values wash out to orange in the tone curve
+    for (const m of this.lights.tail) { m.emissive.setRGB(1, 0, 0); m.emissiveIntensity = tailI; }
     for (const m of this.lights.head) { m.emissive.setRGB(1, 0.95, 0.85); m.emissiveIntensity = this.headOn ? 2.5 : 0; }
     if (this.beam) this.beam.intensity = this.headOn ? 900 : 0;
   }
