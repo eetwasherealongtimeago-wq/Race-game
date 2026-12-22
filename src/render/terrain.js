@@ -29,13 +29,13 @@ export function ribbonSamples(track, a = 0, b = track.n - 1) {
 // Per-sample verge extent on each side: run-off plus most of the terrain blend, cut short on
 // the inside of tight corners and where the ground belongs to another part of the road.
 export function vergeExtents(track) {
-  const COLS = VERGE_COLS[track.kind];
+  const COLS = VERGE_COLS[track.kind === 'circuit' && track.look !== 'city' ? 'circuit' : 'rally'];
   const n = track.n, ML = new Float32Array(n), MR = new Float32Array(n);
   const loc = {};
   for (let i = 0; i < n; i++) {
     for (const side of [-1, 1]) {
       const run = side > 0 ? track.flatR[i] : track.flatL[i];
-      let M = Math.max(8, run + track.blend * 0.8);
+      let M = track.struct?.[i] ? 1.6 : Math.max(8, run + track.blend * 0.8);
       const k = track.curv[i];
       if (Math.sign(k) === side && Math.abs(k) > 1e-4) M = Math.min(M, 0.8 / Math.abs(k) - track.w[i]);
       // walk outward until the ground is claimed by a different stretch of road
@@ -56,7 +56,7 @@ export function vergeExtents(track) {
 
 export function buildVerges(track, ext, look, tiles) {
   const idxs = ribbonSamples(track);
-  const COLS = VERGE_COLS[track.kind];
+  const COLS = VERGE_COLS[track.kind === 'circuit' && track.look !== 'city' ? 'circuit' : 'rally'];
   const o = {}, g = {}, L = { i: 0, u: 0, d: 0 };
   for (const side of [-1, 1]) {
     let prev = null, prevTile = null;
@@ -144,7 +144,13 @@ function chunk(track, ext, look, tile, cx, cz, C, sp, L, o) {
     track.heightAt(x, z, loc, o);
     const id = j * N + i;
     H[id] = o.h; S[id] = o.surf;
-    if (loc) {
+    const st = loc && track.struct ? track.struct[loc.i] : 0;
+    if (st) {
+      // under a deck the ground runs on; along a cutting it is dug out wide enough for this grid
+      // (the retaining walls, the paving beside them and the tunnel roof cover the edge)
+      const g = track.def.terrain(x, z);
+      H[id] = (st === 2 || st === 3) && Math.abs(loc.d) < track.w[loc.i] + 2.6 + sp * 1.5 ? Math.min(g, track.py[loc.i] - 1.5) : g; S[id] = track.def.offSurface(x, z, g);
+    } else if (loc) {
       const out = Math.abs(loc.d) - track.w[loc.i];
       const Mx = loc.d > 0 ? ext.MR[loc.i] : ext.ML[loc.i];
       if (out < Mx) lower[id] = clamp((Mx - out) * 0.12 + 0.12, 0, out < 0 ? 1.5 : 0.9) * smoothstep(0, 2.5, Mx - out) + (out < 0 ? 0.4 : 0);

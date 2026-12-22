@@ -1,8 +1,9 @@
 // Times laps (or a rally stage) without a browser, for balance work.
-// node tools/lap-sim.mjs <circuit|rally> <spec> [<spec>...]   spec: car[:part=level,...|:full|:<section>][:setting=value,...]
+// REV=1 drives the road the other way, WHERE=N traces the places where a car leaves it.
+// node tools/lap-sim.mjs <location> <spec> [<spec>...]   spec: car[:part=level,...|:full|:<section>][:setting=value,...]
 import fs from 'fs';
 import * as THREE from 'three';
-import { buildCircuit, buildRally } from '../src/world/tracks.js';
+import { BUILDERS } from '../src/world/tracks.js';
 import { RacingLine } from '../src/ai/line.js';
 import { AIDriver } from '../src/ai/driver.js';
 import { Vehicle } from '../src/physics/vehicle.js';
@@ -10,9 +11,9 @@ import { CAR_BY_ID, buildSpec, geoFromMeta } from '../src/data/cars.js';
 import { upgradedCar, partsFor, ratingOf, SECTIONS } from '../src/data/upgrades.js';
 
 const [where, ...specs] = process.argv.slice(2);
-const track = where === 'rally' ? buildRally() : buildCircuit(), line = new RacingLine(track);
+const built = BUILDERS[where](), track = process.env.REV ? built.reversed() : built, line = new RacingLine(track);
 const DT = 1 / 360;
-const maxed = (car, sec) => Object.fromEntries(partsFor(car).filter(p => (!sec || p.sec === sec) && !['awd', 'slicks', 'gravel', 'als'].includes(p.key)).map(p => [p.key, p.key === 'susp' ? (where === 'rally' ? 3 : 2) : p.options.length]));
+const maxed = (car, sec) => Object.fromEntries(partsFor(car).filter(p => (!sec || p.sec === sec) && !['awd', 'slicks', 'gravel', 'als'].includes(p.key)).map(p => [p.key, p.key === 'susp' ? (!track.closed ? 3 : 2) : p.options.length]));
 const parse = (car, s) => !s ? {} : s === 'full' ? maxed(car) : SECTIONS[s] ? maxed(car, s) : Object.fromEntries(s.split(',').map(x => x.split('=')).map(([k, v]) => [k, +v]));
 
 for (const sp of specs) {

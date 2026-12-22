@@ -4,6 +4,7 @@ import { CARS, CAR_BY_ID, CLASSES, fullTune, tuneRange, springRates, rideOf } fr
 import { upgradedCar, partsValue, rideFor } from '../data/upgrades.js';
 import { carPrice } from '../game/codes.js';
 import { upgradesTab } from './upgrades.js';
+import { carBrowser } from './browse.js';
 import { esc, money, carStats, statRows, seg, slider, wire } from './dom.js';
 
 const TYRE_NAMES = { road: 'Road', sport: 'Sport', slick: 'Slick', gravel: 'Gravel', offroad: 'Off-road', vintage: 'Period cross-ply' };
@@ -126,42 +127,32 @@ export function garageScreens(M) {
 
   function dealer(p) {
     const prof = store().profile;
-    const cls = p.cls || 'all';
-    const list = CARS.filter(c => cls === 'all' || c.cls === cls).sort((a, b) => a.price - b.price);
-    let cur = p.cur && list.some(c => c.id === p.cur) ? p.cur : list[0].id;
-    const main = M.frame('Dealer', `
-      <div class="panel">
-        ${seg('cls', [['all', 'All'], ...Object.entries(CLASSES)], cls)}
-        <div class="list scroll">${list.map(c => `<button class="li${c.id === cur ? ' on' : ''}" data-id="${c.id}"><b>${esc(c.name)}</b><span>${money(c.price)}${prof.cars.some(o => o.id === c.id) ? ' · owned' : ''}</span></button>`).join('')}</div>
-      </div>
-      <aside class="spec"></aside>`, { offset: 0.3, cls: 'split' });
-    const spec = main.querySelector('.spec');
-    const show = id => {
-      cur = id; p.cur = id;
-      M.showroom.show(id);
-      const s = carStats(id), owned = prof.cars.some(o => o.id === id);
-      s.price = carPrice(prof, s.price);
-      const afford = prof.credits >= s.price;
-      spec.innerHTML = `<h3>${esc(s.name)}</h3><p>${esc(s.blurb || '')}</p><dl>${statRows(id).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
-        <div class="price"><b>${money(s.price)}</b>${owned ? '<span>In your garage</span>' : afford ? '' : `<span>${money(s.price - prof.credits)} short</span>`}</div>
-        <button class="btn" data-act="buy" ${owned || !afford ? 'disabled' : ''}>Buy</button>`;
-      spec.querySelector('[data-act=buy]').addEventListener('click', e => {
-        const b = e.currentTarget;
-        if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = `Confirm: ${money(s.price)}`; return; }
-        prof.credits -= s.price; if (prof.codes) prof.codes.carOff = 0;
-        const rec = carRecord(id);
-        prof.cars.push(rec);
-        if (!prof.current) prof.current = rec.uid;
-        store().save();
-        M.toast(`${s.name} is in your garage`);
-        M.render();
-      });
-      main.querySelectorAll('.li').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-    };
-    show(cur);
-    wire(main, (k, v) => { p.cls = v; M.render(); });
-    main.querySelectorAll('.li').forEach(b => { b.addEventListener('click', () => show(b.dataset.id)); b.addEventListener('focus', () => show(b.dataset.id)); });
-    main.querySelector('.li.on')?.focus();
+    const owns = id => prof.cars.some(o => o.id === id), cost = c => carPrice(prof, c.price);
+    p.cur ??= [...CARS].filter(c => !owns(c.id)).sort((a, b) => a.price - b.price)[0]?.id;
+    carBrowser(M, p, {
+      title: 'Dealer',
+      toggle: { label: 'Within budget', keep: c => cost(c) <= prof.credits && !owns(c.id) },
+      note: c => `${money(cost(c))}${owns(c.id) ? ' · owned' : ''}`,
+      dim: c => !owns(c.id) && cost(c) > prof.credits,
+      spec(c, box) {
+        const price = cost(c), owned = owns(c.id), afford = prof.credits >= price;
+        box.insertAdjacentHTML('beforeend', `
+          <div class="price"><b>${money(price)}</b>${owned ? '<span>In your garage</span>' : afford ? '' : `<span>${money(price - prof.credits)} short</span>`}</div>
+          <button class="btn" data-act="buy" ${owned || !afford ? 'disabled' : ''}>Buy</button>`);
+        box.querySelector('[data-act=buy]').addEventListener('click', e => {
+          const b = e.currentTarget;
+          if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = `Confirm: ${money(price)}`; return; }
+          prof.credits -= price; if (prof.codes) prof.codes.carOff = 0;
+          const rec = carRecord(c.id);
+          prof.cars.push(rec);
+          if (!prof.current) prof.current = rec.uid;
+          store().save();
+          M.toast(`${c.name} is in your garage`);
+          p.only = false;
+          M.render();
+        });
+      },
+    });
   }
 
   return { garage, dealer };

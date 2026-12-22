@@ -61,6 +61,8 @@ export class CameraRig {
       for (let j = 0; j < 60; j++) { const c = track.curv[track.idx(i + j)]; if (Math.abs(c) > Math.abs(kmax)) kmax = c; }
       if (Math.abs(kmax) > 1 / 120) side = kmax > 0 ? -1 : 1;
       const bar = side > 0 ? track.barR[i] : track.barL[i];
+      const st = track.struct?.[i];
+      if (st) { const p = track.pointAt(s, side * (track.w[i] + 0.7), {}); out.push({ s, x: p.x, y: p.y + (st === 3 ? 3.1 : 3.6 + (k % 3)), z: p.z }); continue; }
       const d = side * (isFinite(bar) ? bar + 4 : track.w[i] + 9);
       const p = track.pointAt(s, d, {});
       track.groundAt(p.x, p.z, _g);

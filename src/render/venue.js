@@ -56,7 +56,7 @@ function towerTexture() {
 // ------------------------------------------------------------------ circuit venue
 export function buildCircuitVenue(track, group, obstacles) {
   const rects = [];
-  const w = track.w[0];
+  const w = track.w[0], V = track.venue, [laneA, laneB] = V.lane;
   const concrete = new THREE.MeshStandardMaterial({ map: tex('concrete_floor_02_c'), color: 0xcfcdc7, roughness: 0.9 });
   const white = solid(0xe6e6e2), grey = solid(0x8d9196), dark = solid(0x30353b, { roughness: 0.6 });
   const seatsMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
@@ -66,18 +66,18 @@ export function buildCircuitVenue(track, group, obstacles) {
   {
     const b = new GeoBuilder();
     const d0 = PS * (w + 4.9), d1 = PS * (w + 20);
-    for (let s = -60; s <= 600; s += 10) {
+    for (let s = laneA; s <= laneB; s += 10) {
       const base = b.count;
       for (const d of [d0, d1]) {
         const p = track.pointAt(s, d, {});
         b.vert(p.x, track.pointAt(s, PS * w, {}).y + 0.06, p.z, 0, 1, 0, d / 5, s / 5);
       }
-      if (s > -60) b.idx.push(base - 2, base - 1, base, base - 1, base + 1, base);
+      if (s > laneA) b.idx.push(base - 2, base - 1, base, base - 1, base + 1, base);
     }
     group.add(mesh(b.build(), roadMaterial('concrete'), false));
     // vertical skirt so the slab never floats
     const sk = new GeoBuilder();
-    for (let s = -60; s < 600; s += 10) {
+    for (let s = laneA; s < laneB; s += 10) {
       const a = track.pointAt(s, d1, {}), c = track.pointAt(s + 10, d1, {});
       const y = track.pointAt(s, PS * w, {}).y + 0.06;
       const k = sk.count;
@@ -88,9 +88,9 @@ export function buildCircuitVenue(track, group, obstacles) {
   }
   // pit garages with a canopy over the lane
   {
-    const y0 = track.pointAt(280, PS * w, {}).y + 0.06;
-    const m = frameAt(track, 280, y0);
-    const L = 320, H = 8, [z0, z1] = zr(PS * (w + 20), PS * (w + 34));
+    const y0 = track.pointAt(V.garages[0], PS * w, {}).y + 0.06;
+    const m = frameAt(track, V.garages[0], y0);
+    const L = V.garages[1], H = V.hut ? 5 : 8, [z0, z1] = zr(PS * (w + 20), PS * (w + 34));
     const ft = garageTexture(); ft.repeat.set(L / 16, 1);
     const g = new THREE.BoxGeometry(L, H, z1 - z0);
     g.translate(0, H / 2, (z0 + z1) / 2);
@@ -105,14 +105,14 @@ export function buildCircuitVenue(track, group, obstacles) {
     for (let x = -L / 2 + 8; x < L / 2; x += 32) boxAt(cb, m, x - 0.15, x + 0.15, 0, H, ...zr(PS * (w + 13.3), PS * (w + 13.6)));
     group.add(mesh(cb.build(), dark));
     const c = new THREE.Vector3(0, 0, PS * (w + 27)).applyMatrix4(m);
-    rects.push([c.x - 190, c.z - 40, c.x + 190, c.z + 40]);
+    rects.push([c.x - L / 2 - 30, c.z - 40, c.x + L / 2 + 30, c.z + 40]);
   }
   // race control by the line
   {
     const y0 = track.pointAt(0, PS * w, {}).y + 0.06;
     const m = frameAt(track, -6, y0);
     const tt = towerTexture(); tt.repeat.set(2, 1);
-    const g = new THREE.BoxGeometry(16, 13, 10); g.translate(0, 6.5, PS * (w + 26));
+    const TH = V.hut ? 8 : 13, g = new THREE.BoxGeometry(V.hut ? 9 : 16, TH, V.hut ? 7 : 10); g.translate(0, TH / 2, PS * (w + 26));
     const fm = new THREE.MeshStandardMaterial({ map: tt, roughness: 0.35, metalness: 0.2 });
     const t = new THREE.Mesh(g, [fm, fm, grey, grey, PS < 0 ? fm : white, PS > 0 ? fm : white]);
     t.applyMatrix4(m); t.castShadow = true; t.receiveShadow = true;
@@ -123,7 +123,7 @@ export function buildCircuitVenue(track, group, obstacles) {
   // grandstands opposite the pits
   const crowd = [];
   const rnd = mulberry32(5);
-  for (const [s0, s1] of [[110, 290], [320, 500]]) {
+  for (const [s0, s1] of V.stands) {
     const sm = (s0 + s1) / 2, L = s1 - s0;
     const dF = w + 16, rows = 12, rd = 0.85, rr = 0.45;
     const base = groundAtSD(track, sm, GS * dF) - 0.2;
@@ -257,7 +257,7 @@ export function buildDressing(track, ev, obstacles) {
     // gantry over the line
     const m = frameAt(track, 0);
     const gb = new GeoBuilder();
-    const dl = -(w + 12), dr = w + 5.2;
+    const dl = -(isFinite(track.barL[0]) ? track.barL[0] + 1 : w + 12), dr = (isFinite(track.barR[0]) ? track.barR[0] : w + 4.5) + 0.7;
     const yl = groundAtSD(track, 0, dl), yr = groundAtSD(track, 0, dr), y = track.pointAt(0, 0, {}).y;
     boxAt(gb, m, -0.3, 0.3, yl - y - 0.5, 7.4, dl - 0.3, dl + 0.3);
     boxAt(gb, m, -0.3, 0.3, yr - y - 0.5, 7.4, dr - 0.3, dr + 0.3);

@@ -1,6 +1,6 @@
 // Cached heavy resources: location tracks and their rendered worlds, racing lines per
 // layout, car geometry metadata. A location's world is kept while events stay there.
-import { buildCircuit, buildRally, LOCATIONS } from '../world/tracks.js';
+import { BUILDERS, LOCATIONS } from '../world/tracks.js';
 import { buildWorld } from '../render/worldview.js';
 import { RacingLine } from '../ai/line.js';
 import { geoFromMeta } from '../data/cars.js';
@@ -11,7 +11,7 @@ const trackCache = new Map();
 
 // the location's road without its rendered world (map thumbnails, setup screens)
 export function baseTrack(locId) {
-  if (!trackCache.has(locId)) trackCache.set(locId, locId === 'rally' ? buildRally() : buildCircuit());
+  if (!trackCache.has(locId)) trackCache.set(locId, BUILDERS[locId]());
   return trackCache.get(locId);
 }
 

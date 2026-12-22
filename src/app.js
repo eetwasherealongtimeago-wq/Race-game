@@ -225,7 +225,8 @@ export class App {
           this.hud.update(dt, notes);
         }
       }
-      s.loc.world.update(s.camera.position);
+      s.loc.world.update(s.camera.position, s.env.night);
+      s.env.coverTo = s.loc.world.cover;
       this.audio?.update(dt, s, this.replay);
       if (this.test.render) this.renderer.render(s.scene, s.camera);
       if (!s.paused && s.phase === 'running') this.adaptResolution(dt);

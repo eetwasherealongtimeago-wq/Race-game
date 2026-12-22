@@ -106,7 +106,7 @@ export class Track {
     let h;
     if (def.heightMode === 'terrain') {
       h = new Float32Array(N);
-      for (let i = 0; i < N; i++) h[i] = def.terrain(px[i], pz[i]) + (def.roadLift ? def.roadLift(i * ds) : 0);
+      for (let i = 0; i < N; i++) h[i] = def.terrain(px[i], pz[i]);
       h = smoothArray(h, 30, this.closed, 3);
       // grade limit
       const g = def.maxGrade ?? 0.12;
@@ -115,6 +115,8 @@ export class Track {
         for (let i = N - 2; i >= 0; i--) h[i] = clamp(h[i], h[i + 1] - g * ds, h[i + 1] + g * ds);
       }
       h = smoothArray(h, 8, this.closed, 2);
+      // crests are added last, so the smoothing does not flatten them
+      if (def.roadLift) { for (let i = 0; i < N; i++) h[i] += def.roadLift(i * ds); h = smoothArray(h, 3, this.closed, 2); }
     } else h = smoothArray(ph, 25, this.closed, 3);
     this.py = h;
     // tangents (horizontal unit) and grade
@@ -158,6 +160,8 @@ export class Track {
       this.zoneL[i] = zl.surf; this.zoneR[i] = zr.surf;
       this.barL[i] = zl.barrier ?? Infinity; this.barR[i] = zr.barrier ?? Infinity;
     }
+    // bridges, decks, cuttings and tunnels: the ground beside the road is not joined to it
+    this.struct = def.structure ? Uint8Array.from({ length: N }, (_, i) => def.structure(this, i)) : null;
     this.blend = def.blend ?? 25;
     this.kerbW = def.kerbWidth ?? 1.1;
     this.ditch = def.ditch || null;
@@ -183,6 +187,7 @@ export class Track {
     r.flatL = rev(this.flatR); r.flatR = rev(this.flatL);
     r.zoneL = rev(this.zoneR); r.zoneR = rev(this.zoneL);
     r.barL = rev(this.barR); r.barR = rev(this.barL);
+    if (this.struct) r.struct = rev(this.struct);
     r.isReversed = !this.isReversed;
     r._loc = null; r._q = null; r._lq = null;
     r.buildHash();
@@ -317,6 +322,7 @@ export class Track {
     const run = right ? this.runR[ii] : this.runL[ii];
     const flat = right ? this.flatR[ii] : this.flatL[ii];
     const zoneSurf = right ? this.zoneR[ii] : this.zoneL[ii];
+    if (this.struct?.[ii]) { const near = out < 2; o.h = near ? edgeH - out * 0.02 : tH; o.surf = near ? zoneSurf : def.offSurface(x, z, tH); o.zone = near ? 2 : 3; return o; }
     const lv = clamp((flat - run) / 4, 0, 1); // 1 where the ground is kept level
     let vh = edgeH - out * lerp(0.02, 0.008, lv);
     if (this.ditch && lv < 1) {

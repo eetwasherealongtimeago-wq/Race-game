@@ -5,7 +5,7 @@ import { GeoBuilder, Tiles } from './geom.js';
 import { ribbonSamples } from './terrain.js';
 import { roadMaterial, kerbMaterial, lineMaterial, tex, canvasTexture, solid } from './materials.js';
 import { SURF } from '../physics/surfaces.js';
-import { clamp, smoothstep, valueNoise } from '../world/noise.js';
+import { clamp, smoothstep, valueNoise, mulberry32 } from '../world/noise.js';
 
 const ROAD_COLS = [-1, -0.8, -0.45, 0, 0.45, 0.8, 1];
 const KIND = { [SURF.ASPHALT]: 'asphalt', [SURF.TARMAC]: 'tarmac', [SURF.GRAVEL]: 'gravel', [SURF.DIRT]: 'gravel', [SURF.CONCRETE]: 'concrete' };
@@ -275,10 +275,24 @@ function fenceMaterial() {
   return new THREE.MeshStandardMaterial({ map: _fenceTex, alphaTest: 0.4, alphaToCoverage: true, side: THREE.DoubleSide, metalness: 0.5, roughness: 0.5 });
 }
 
+// cast concrete parapet: four-metre panels with joints, rain streaks and a painted foot
+function panelTexture() {
+  const rnd = mulberry32(77);
+  const t = canvasTexture(1024, 128, (g, W, H) => {
+    g.fillStyle = '#a9aba9'; g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 4; k++) { const v = 160 + rnd() * 18; g.fillStyle = `rgba(${v},${v + 1},${v - 1},.6)`; g.fillRect(k * W / 4, 0, W / 4, H); }
+    for (let k = 0; k < 150; k++) { const x = rnd() * W, h = 16 + rnd() * 80; const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, `rgba(48,50,50,${0.05 + rnd() * 0.16})`); s.addColorStop(1, 'rgba(48,50,50,0)'); g.fillStyle = s; g.fillRect(x, 0, 2 + rnd() * 9, h); }
+    const foot = g.createLinearGradient(0, H * 0.6, 0, H); foot.addColorStop(0, 'rgba(40,40,40,0)'); foot.addColorStop(1, 'rgba(40,40,40,.45)'); g.fillStyle = foot; g.fillRect(0, H * 0.6, W, H * 0.4);
+    g.fillStyle = 'rgba(30,32,32,.75)'; for (let k = 0; k < 4; k++) g.fillRect(k * W / 4, 0, 3, H);
+  });
+  t.repeat.set(1 / 8, 1 / 1.5); // strips are mapped at half a unit per metre along and one per metre up
+  return t;
+}
+
 export function buildBarriers(track, look, group, obstacles) {
   const steel = new THREE.MeshStandardMaterial({ color: 0xb4b9bd, metalness: 0.7, roughness: 0.42, side: THREE.DoubleSide });
   const post = solid(0x6e7377, { metalness: 0.5, roughness: 0.6 });
-  const concrete = new THREE.MeshStandardMaterial({ map: tex('concrete_floor_02_c'), color: 0xe2e0da, roughness: 0.85 });
+  const concrete = look.panels ? new THREE.MeshStandardMaterial({ map: panelTexture(), roughness: 0.8 }) : new THREE.MeshStandardMaterial({ map: tex('concrete_floor_02_c'), color: 0xe2e0da, roughness: 0.85 });
   const stone = new THREE.MeshStandardMaterial({ map: tex('rock_face_03_c'), normalMap: tex('rock_face_03_n', { srgb: false }), roughness: 0.95, color: 0xb8b0a4 });
   const rail = new Tiles(400, () => new GeoBuilder()), posts = new Tiles(400, () => new GeoBuilder()), walls = new Tiles(400, () => new GeoBuilder()), stones = new Tiles(400, () => new GeoBuilder()), fences = new Tiles(400, () => new GeoBuilder());
   const tyres = [];

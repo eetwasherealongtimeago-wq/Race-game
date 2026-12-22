@@ -246,7 +246,15 @@ export class Environment {
     }
     this.rain.visible = this.rainAmt > 0.03;
     if (this.rain.visible && focus) this.updateRain(dt, focus);
+    // inside a tunnel there is no sky light; the exposure settles between day and night
+    const c = this.cover = lerp(this.cover || 0, this.coverTo || 0, dt ? Math.min(1, dt * 5) : 1);
+    if (c > 0.002) {
+      this.hemi.intensity = lerp(this.hemi.intensity, 0.16, c); this.hemi.color.lerp(_c2.setRGB(1, 0.72, 0.4), c); this.sun.intensity *= 1 - c;
+      this.renderer.toneMappingExposure = lerp(this.renderer.toneMappingExposure, 0.92, c);
+      if (this.rain.visible && c > 0.5) this.rain.visible = false;
+    }
     if (this._envDirty) { this._envDirty = false; this.rebuildEnvMap(night, dim); }
+    this.scene.environmentIntensity = (this.envInt ?? 0.8) * (1 - 0.94 * c);
   }
 
   updateRain(dt, c) {
@@ -279,7 +287,7 @@ export class Environment {
     const old = this.envRT;
     this.envRT = this.pmrem.fromScene(this.envScene, 0, 1, 2000);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = lerp(lerp(0.8, 0.5, dim), 0.6, night);
+    this.envInt = lerp(lerp(0.8, 0.5, dim), 0.6, night);
     if (old) old.dispose();
   }
 }

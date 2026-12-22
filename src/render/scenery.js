@@ -378,7 +378,7 @@ export function buildVillage(track, group, obstacles) {
 
 // ------------------------------------------------------------------ poles
 export function buildPoles(track, group, obstacles) {
-  if (track.kind !== 'rally') return;
+  if (!track.poles) return;
   const rnd = mulberry32(13);
   const b = new GeoBuilder();
   const pole = new THREE.CylinderGeometry(0.1, 0.14, 8.5, 6); pole.translate(0, 4.25, 0);

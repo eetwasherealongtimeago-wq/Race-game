@@ -84,3 +84,4 @@ else if (q.get('back')) cam.position.set(cx + dist * 0.5, dist * 0.35, cz + dist
 else cam.position.set(cx - dist * 0.55, dist * 0.35, cz - dist * 0.8);
 cam.lookAt(cx, 0.5, cz);
 renderer.setAnimationLoop(() => renderer.render(scene, cam));
+window.__scene = scene; window.__cam = cam;

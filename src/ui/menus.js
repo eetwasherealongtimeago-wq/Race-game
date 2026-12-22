@@ -11,6 +11,7 @@ import { DIFFICULTY } from '../game/store.js';
 import { CAMERA_NAMES } from '../game/cameras.js';
 import { fmt, fmtDelta, ordinal } from './hud.js';
 import { esc, money, carStats, statRows, seg, stepper, wire, layoutSvg, moveFocus } from './dom.js';
+import { carBrowser } from './browse.js';
 import { garageScreens } from './garage.js';
 import { careerScreens } from './career.js';
 import { settingsScreen } from './settings.js';
@@ -223,30 +224,13 @@ export class Menus {
   }
 
   picker(p) {
-    const cls = p.cls || 'all';
-    const list = CARS.filter(c => cls === 'all' || c.cls === cls);
-    let cur = p.cur;
-    const tabs = [['all', 'All'], ...Object.entries(CLASSES)];
-    const main = this.frame('Choose a car', `
-      <div class="panel">
-        ${seg('cls', tabs, cls)}
-        <div class="list scroll">${list.map(c => `<button class="li${c.id === cur ? ' on' : ''}" data-id="${c.id}"><b>${esc(c.name)}</b><span>${c.year} · ${carStats(c.id).hp} hp</span></button>`).join('')}</div>
-      </div>
-      <aside class="spec"></aside>
-      <div class="go"><button class="btn" data-act="pick">Select</button></div>`, { offset: 0.3, cls: 'split' });
-    const spec = main.querySelector('.spec');
-    const show = id => {
-      cur = id;
-      this.showroom.show(id);
-      const s = carStats(id);
-      spec.innerHTML = `<h3>${esc(s.name)}</h3><p>${esc(s.blurb || '')}</p><dl>${statRows(id).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
-      main.querySelectorAll('.li').forEach(b => b.classList.toggle('on', b.dataset.id === id));
-    };
-    show(cur && list.some(c => c.id === cur) ? cur : list[0].id);
-    wire(main, (k, v) => { p.cls = v; p.cur = cur; this.render(); });
-    main.querySelectorAll('.li').forEach(b => { b.addEventListener('click', () => show(b.dataset.id)); b.addEventListener('focus', () => show(b.dataset.id)); b.addEventListener('dblclick', () => { p.onPick(cur); this.back(); }); });
-    main.querySelector('[data-act=pick]').addEventListener('click', () => { p.onPick(cur); this.back(); });
-    main.querySelector('.li.on')?.focus();
+    const pick = id => { p.onPick(id); this.back(); };
+    const main = carBrowser(this, p, {
+      title: 'Choose a car', pick,
+      note: c => `${c.year} · ${carStats(c.id).hp} hp`,
+      go: '<div class="go"><button class="btn" data-act="pick">Select</button></div>',
+    });
+    main.querySelector('[data-act=pick]').addEventListener('click', () => pick(p.cur));
   }
 
   // ------------------------------------------------------------ running events

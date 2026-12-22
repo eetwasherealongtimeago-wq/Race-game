@@ -2,7 +2,7 @@
 // loc=circuit|rally car=<id> time=<key> weather=<key> s=<start metres> ai=1 cam=chase|hood|fixed
 // look=x,y,z,tx,ty,tz q=low|high
 import * as THREE from 'three';
-import { buildCircuit, buildRally } from './world/tracks.js';
+import { BUILDERS } from './world/tracks.js';
 import { buildWorld } from './render/worldview.js';
 import { Environment } from './render/env.js';
 import { CarView, loadCar } from './render/carview.js';
@@ -34,13 +34,13 @@ export async function sandbox() {
   env.set(qv('time', 'afternoon'), qv('weather', 'clear'));
   const loc = qv('loc', 'circuit');
   const t0 = performance.now();
-  const track = loc === 'rally' ? buildRally() : buildCircuit();
+  const track = BUILDERS[loc]();
   const line = new RacingLine(track);
   const tTrack = performance.now() - t0;
   const world = await buildWorld(track, { line, quality, onProgress: (f, l) => { document.title = `${l} ${(f * 100) | 0}%`; } });
   scene.add(world.group);
   const tWorld = performance.now() - t0 - tTrack;
-  const ev = loc === 'rally' ? { from: 0, to: 4050 } : {};
+  const ev = track.kind === 'rally' ? { from: 0, to: Math.min(4050, track.length) } : {};
   const dress = buildDressing(track, ev, world.obstacles.list);
   scene.add(dress.group);
   // car
@@ -52,7 +52,7 @@ export async function sandbox() {
   const v = new Vehicle(spec, phys);
   Collisions.setupBox(v);
   const col = new Collisions(track, world.obstacles);
-  const p = {}; track.pointAt(+qv('s', loc === 'rally' ? 6 : -30), 0, p);
+  const p = {}; track.pointAt(+qv('s', track.kind === 'rally' ? 6 : -30), 0, p);
   v.place(new THREE.Vector3(p.x, p.y, p.z), p.heading);
   const view = new CarView(id, await loadCar(id), geo);
   scene.add(view.root);
@@ -87,7 +87,8 @@ export async function sandbox() {
     view.headOn = env.isNight || env.sunEl < 0.03;
     view.update(v, dt);
     // camera
-    if (look) { camera.position.set(look[0], look[1], look[2]); camera.lookAt(look[3], look[4], look[5]); }
+    const at = window.__look || look;
+    if (at) { camera.position.set(at[0], at[1], at[2]); camera.lookAt(at[3], at[4], at[5]); }
     else if (camMode === 'hood') {
       camera.position.copy(tmp.set(0, 1.25, -0.4).applyQuaternion(v.q).add(v.pos));
       camera.quaternion.copy(v.q);
@@ -99,12 +100,13 @@ export async function sandbox() {
       camera.position.copy(camPos); camera.lookAt(camLook);
     }
     env.update(dt, v.pos);
-    world.update(camera.position);
+    world.update(camera.position, env.night); env.coverTo = world.cover;
     renderer.render(scene, camera);
+    window.__shots++;
     window.__stats = { fps: fps.toFixed(0), calls: renderer.info.render.calls, tris: renderer.info.render.triangles, tex: texturesPending(), speed: (v.fwdSpeed * 3.6).toFixed(0), gear: v.dt.gear, tTrack: tTrack | 0, tWorld: tWorld | 0, ...world.stats };
     window.__ready = texturesPending() === 0;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  window.__v = v; window.__env = env; window.__cam = camera; window.__track = track;
+  window.__v = v; window.__env = env; window.__cam = camera; window.__track = track; window.__world = world; window.__shots = 0;
 }

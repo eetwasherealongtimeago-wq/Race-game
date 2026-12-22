@@ -23,7 +23,7 @@ const CARS = new URL('../assets/cars/', import.meta.url).pathname;
 const EYES = { express_van: [-0.5, 1.52, -0.72], m3_e46: [-0.37, 1.13, 0.22], ranger_dakar: [-0.38, 1.6, -0.1] };
 const eyeFrom = s => [s.c[0], s.c[1] + 0.33, s.c[2] + 0.5];
 
-const isGlass = m => m && (m.getAlphaMode() !== 'OPAQUE' || !!m.getExtension('KHR_materials_transmission'));
+const isGlass = m => m && (m.getAlphaMode() === 'BLEND' || !!m.getExtension('KHR_materials_transmission'));
 const isLight = m => /^L_(HEAD|TAIL|IND)_/.test(m?.getName() || '');
 
 const [raw, ...ids] = process.argv.slice(2);
@@ -31,6 +31,33 @@ for (const id of ids) {
   const t0 = Date.now(), doc = await io.read(`${raw}/${id}.raw.glb`), root = doc.getRoot(), isPaint = m => PAINT[id].test(m?.getName() || '');
   const meta = JSON.parse(fs.readFileSync(`${CARS}${id}.json`));
   const node = n => root.listNodes().find(x => x.getName() === n && x.getMesh());
+
+  // ---- many opaque parts are marked see-through because one corner of their texture is;
+  // look at the alpha each material's triangles really use
+  const solidified = [];
+  {
+    const alpha = new Map(), use = new Map(), e = [];
+    for (const x of root.listTextures()) { try { alpha.set(x, await sharp(x.getImage()).ensureAlpha().extractChannel(3).resize(256, 256, { fit: 'fill' }).raw().toBuffer()); } catch (err) { /* unreadable */ } }
+    for (const mesh of root.listMeshes()) for (const p of mesh.listPrimitives()) {
+      const m = p.getMaterial(); if (!m || m.getAlphaMode() === 'OPAQUE') continue;
+      const A = alpha.get(m.getBaseColorTexture()), T = p.getAttribute(`TEXCOORD_${m.getBaseColorTextureInfo()?.getTexCoord() || 0}`), P = p.getAttribute('POSITION'), I = p.getIndices(), f = m.getBaseColorFactor()[3];
+      const u = use.get(m) || { all: 0, clear: 0, half: 0 }; use.set(m, u);
+      for (let i = 0; i < I.getCount(); i += 3) {
+        const q = [], t = []; for (let k = 0; k < 3; k++) { P.getElement(I.getScalar(i + k), e); q.push(e.slice()); if (T) { T.getElement(I.getScalar(i + k), e); t.push(e.slice(0, 2)); } }
+        const a = q[1].map((v, k) => v - q[0][k]), b = q[2].map((v, k) => v - q[0][k]), area = Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]);
+        for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.6, 0.2], [0.2, 0.2, 0.6]]) {
+          let v = f; if (A && T) { const g = k => { const z = t[0][k] * w[0] + t[1][k] * w[1] + t[2][k] * w[2]; return Math.min(255, Math.floor((((z % 1) + 1) % 1) * 256)); }; v *= A[g(1) * 256 + g(0)] / 255; }
+          u.all += area; if (v < 0.95) u.clear += area; if (v > 0.08 && v < 0.9) u.half += area;
+        }
+      }
+    }
+    for (const [m, u] of use) {
+      const c = u.clear / u.all, h = u.half / u.all, was = m.getAlphaMode();
+      if (m.getExtension('KHR_materials_transmission')) continue;
+      if (c < 0.04) m.setAlphaMode('OPAQUE'); else if (h < 0.12 && h < c * 0.6) m.setAlphaMode('MASK').setAlphaCutoff(0.5); else m.setAlphaMode('BLEND');
+      if (m.getAlphaMode() !== was) solidified.push(m.getName().slice(-22) + '>' + m.getAlphaMode()[0]);
+    }
+  }
 
   // ---- steering wheel
   const parts = partsOf(doc);
@@ -247,5 +274,5 @@ for (const id of ids) {
   const a = await save(n => !inCabin(n), `${CARS}${id}.glb`, [1536, 1536]), b = await save(inCabin, `${CARS}${id}.cabin.glb`, [1024, 1024]);
   meta.eye = eye; meta.tris = facts;
   fs.writeFileSync(`${CARS}${id}.json`, JSON.stringify(meta));
-  console.log(`${id.padEnd(14)} ${tris.length + 0} tris: ${Object.entries(count).map(([k, n]) => k + ' ' + n).join(', ')} -> ${Object.entries(facts).map(([k, n]) => k + ' ' + Math.round(n)).join(', ')} | ${(a / 1e6).toFixed(2)} + ${(b / 1e6).toFixed(2)} MB | ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`${id.padEnd(14)} ${tris.length + 0} tris: ${Object.entries(count).map(([k, n]) => k + ' ' + n).join(', ')} -> ${Object.entries(facts).map(([k, n]) => k + ' ' + Math.round(n)).join(', ')} | ${(a / 1e6).toFixed(2)} + ${(b / 1e6).toFixed(2)} MB | ${((Date.now() - t0) / 1000).toFixed(0)} s | ${solidified.join(' ')}`);
 }
