@@ -410,7 +410,7 @@ export class Menus {
     const app = this.app, s = app.session;
     app.startReplay();
     const R = app.replay;
-    const modes = ['tv', 'chase', 'far', 'hood', 'cockpit', 'orbit'].filter(m => m !== 'cockpit' || s.player.geo.steer).map(m => [m, CAMERA_NAMES[m]]);
+    const modes = ['tv', 'chase', 'far', 'hood', 'cockpit', 'orbit'].filter(m => m !== 'cockpit' || s.player.geo.eye).map(m => [m, CAMERA_NAMES[m]]);
     const el = document.createElement('div');
     el.className = 'replay';
     el.innerHTML = `

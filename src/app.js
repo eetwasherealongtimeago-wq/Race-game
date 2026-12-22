@@ -14,8 +14,8 @@ import { CarView, loadCar } from './render/carview.js';
 
 export const QUALITY = {
   high: { name: 'High', pixel: 2, world: { shadows: 2048, terrain: 1, trees: 1, treeDistance: 900, treeNear: 200 }, env: { shadows: 2048 }, particles: 1 },
-  medium: { name: 'Medium', pixel: 1.5, world: { shadows: 2048, terrain: 1, trees: 0.8, treeDistance: 650, treeNear: 150 }, env: { shadows: 1024 }, particles: 0.7, carShadows: false },
-  low: { name: 'Low', pixel: 1, world: { shadows: 0, terrain: 2, trees: 0.55, treeDistance: 450, treeNear: 110, treeShadows: false }, env: { shadows: 0 }, particles: 0.4, carShadows: false },
+  medium: { name: 'Medium', pixel: 1.5, world: { shadows: 2048, terrain: 1, trees: 0.8, treeDistance: 650, treeNear: 150 }, env: { shadows: 1024 }, particles: 0.7, carShadows: false, carDetail: 32 },
+  low: { name: 'Low', pixel: 1, world: { shadows: 0, terrain: 2, trees: 0.55, treeDistance: 450, treeNear: 110, treeShadows: false }, env: { shadows: 0 }, particles: 0.4, carShadows: false, carDetail: 22 },
 };
 
 export class App {
@@ -102,6 +102,7 @@ export class App {
     const ld = this.loadingScreen(cfg);
     cfg.difficulty = cfg.difficulty ?? DIFFICULTY[this.settings.difficulty]?.pace ?? 0.95;
     cfg.assists = cfg.assists ?? this.settings.assists;
+    cfg.steering = this.settings.steering; // shared, so changes made in the pause menu apply at once
     cfg.damage = cfg.damage ?? this.settings.damage;
     const s = new Session(this, cfg);
     this.session = s;
@@ -217,7 +218,8 @@ export class App {
           s.events.length = 0;
           const P = s.player;
           this.haptics.update(dt, P.v, s.phase === 'running' || s.phase === 'finished');
-          s.rig.update(dt, P, { lookBack: inp.state.lookBack });
+          s.rig.update(dt, P, { lookBack: inp.state.lookBack, steer: inp.state.steer });
+          s.updateDetail(P);
           if (this.ghost) this.ghost.update(s.raceTime - P.lapStart, P.v.cog);
           const notes = this.codriver && s.phase !== 'intro' ? this.codriver.update(P.prog, P.v.speed) : null;
           this.hud.update(dt, notes);
@@ -253,6 +255,7 @@ export class App {
     const target = R.target ?? 0;
     const p = R.proxies[target];
     s.rig.update(dt, { v: p, geo: s.cars[target].geo }, {});
+    s.updateDetail(s.cars[target]);
     s.env.update(dt * (R.playing ? R.speed : 0), s.camera.position);
   }
 }

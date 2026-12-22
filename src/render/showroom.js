@@ -90,6 +90,7 @@ export class Showroom {
     if (this.carId !== id) return;
     if (this.view) { this.view.root.removeFromParent(); this.view.dispose(); }
     const view = new CarView(id, src, geo);
+    view.setDetail(2);
     this.view = view;
     this.setPaint(paint, livery);
     view.setRide(this.ride);

@@ -16,7 +16,7 @@ const one = async q => {
 };
 const imgs = [];
 for (let i = 0; i < qs.length; i += 3) imgs.push(...await Promise.all(qs.slice(i, i + 3).map(one)));
-const cols = Math.min(3, qs.length);
+const cols = Math.min(+(process.env.COLS || 3), qs.length);
 const sheet = await browser.newPage({ viewport: { width: cols * +w, height: Math.ceil(qs.length / cols) * +h } });
 await sheet.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${w}px)">${imgs.map(b => `<img src="data:image/png;base64,${b}">`).join('')}</body>`);
 await sheet.screenshot({ path: out });

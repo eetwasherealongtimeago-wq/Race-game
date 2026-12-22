@@ -4,14 +4,30 @@ import { DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 
 const SKEY = 'camber.settings.v1', PKEY = 'camber.profile.v1';
 
+// First-person view: lens, seat offsets in metres, look into corners, head movement.
+export const DEFAULT_SEAT = { fov: 66, height: 0, reach: 0, look: 0.5, motion: 0.6 };
+
+// Steering feel. Values are multiples of the standard set-up; counter is 0 to 1.
+// amount: how hard the front tyres are worked, fast: the same at high speed, turnIn and
+// centre: how quickly keys and buttons turn the wheels and let them return.
+export const STEERING = {
+  relaxed: { amount: 0.85, fast: 0.85, turnIn: 0.7, centre: 0.8, counter: 0.8 },
+  standard: { amount: 1, fast: 1, turnIn: 1, centre: 1, counter: 0.6 },
+  quick: { amount: 1.15, fast: 1.1, turnIn: 1.5, centre: 1.4, counter: 0.45 },
+  raw: { amount: 1.3, fast: 1.25, turnIn: 2, centre: 1.8, counter: 0 },
+};
+export const steeringPreset = s => Object.keys(STEERING).find(k => Object.keys(STEERING[k]).every(f => Math.abs(STEERING[k][f] - s[f]) < 0.005)) || 'custom';
+
 // a car as it is kept in the garage
 export const carRecord = id => ({ uid: id + '-' + Date.now().toString(36), id, paint: null, livery: null, tune: {}, upgrades: {}, parts: {}, odometer: 0, bought: Date.now() });
 
 export const DEFAULT_SETTINGS = {
   units: 'kmh', quality: 'auto', fov: 60, camera: 'chase', hud: true, codriver: 'voice',
   volume: { master: 0.8, engine: 1, effects: 1, ambience: 0.7, codriver: 1 },
-  assists: { abs: true, tcs: true, esc: true, autoGear: true, autoClutch: true, steerAssist: true },
-  controls: { keys: DEFAULT_KEYS, pad: DEFAULT_PAD, padId: null, deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false, wheelRange: 0, vibration: 0.7, touchSteer: 'drag', touchSide: 'right', touchSize: 1 },
+  assists: { abs: true, tcs: 'sport', esc: 'sport', autoGear: true, autoClutch: true, steerAssist: true },
+  controls: { keys: DEFAULT_KEYS, pad: DEFAULT_PAD, padId: null, deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false, wheelRange: 0, vibration: 0.7, touchSteer: 'drag', touchSide: 'right', touchSize: 1, touchRange: 1, mouseRange: 1 },
+  steering: { ...STEERING.standard },
+  seat: { ...DEFAULT_SEAT },
   difficulty: 'club', damage: 'full', ghost: true,
 };
 

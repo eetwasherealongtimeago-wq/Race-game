@@ -53,7 +53,7 @@ class WorkletEngine {
 // Fallback for browsers without AudioWorklet: firing-frequency sawtooth plus harmonics.
 class OscEngine {
   constructor(ctx, spec) {
-    const cyl = { i4: 4, i5: 5, flat4: 4, flat6: 6, v8: 8, v8flat: 8, v12: 12, w16: 16, v4: 4, rotary: 4, rotary4: 8, diesel: 4 }[spec.engine.layout] || 4;
+    const cyl = { i4: 4, i5: 5, i6: 6, v6: 6, v10: 10, v10odd: 10, flat4: 4, flat6: 6, v8: 8, v8flat: 8, v12: 12, w16: 16, v4: 4, rotary: 4, rotary4: 8, diesel: 4 }[spec.engine.layout] || 4;
     this.k = cyl / 2 / 60; // firing frequency per rpm
     this.out = ctx.createGain(); this.out.gain.value = 0;
     this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 1800; this.lp.connect(this.out);

@@ -321,7 +321,7 @@ export class Input {
     if (this.device === 'pad') {
       steer = clamp(padSteer, -1, 1); thr = padThr; brk = padBrk; hb = padHb; clutch = padClutch;
     } else if (this.device === 'mouse' && S.mouseSteer) {
-      steer = clamp((this.mouse.x - 0.5) / 0.32, -1, 1);
+      steer = clamp((this.mouse.x - 0.5) / (0.32 * (S.mouseRange ?? 1)), -1, 1);
       steer = Math.sign(steer) * Math.abs(steer) ** 1.25;
       thr = this.mouse.buttons & 1 ? 1 : 0; brk = this.mouse.buttons & 2 ? 1 : 0;
       hb = this.mouse.buttons & 4 ? 1 : 0;
@@ -431,7 +431,7 @@ export class TouchControls {
     const T = input.touch;
     const steerZone = el.querySelector('.t-steer'), knob = el.querySelector('.t-knob');
     let sid = null, sx = 0;
-    const span = () => Math.min(innerWidth * 0.14, 150);
+    const span = () => Math.min(innerWidth * 0.14, 150) * (this.settings.touchRange ?? 1);
     steerZone.addEventListener('pointerdown', e => { sid = e.pointerId; sx = e.clientX; steerZone.setPointerCapture(sid); T.active = true; knob.style.left = (sx - steerZone.getBoundingClientRect().left) + 'px'; knob.classList.add('on'); });
     steerZone.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; T.steer = clamp((e.clientX - sx) / span(), -1, 1); knob.style.transform = `translateX(${T.steer * span()}px)`; });
     const endSteer = e => { if (e.pointerId !== sid) return; sid = null; T.steer = 0; knob.style.transform = ''; knob.classList.remove('on'); };
@@ -468,8 +468,9 @@ export class TouchControls {
   show(on, manual) {
     this.apply();
     this.el.style.display = on ? '' : 'none';
-    this.el.querySelector('.t-gears').style.display = manual ? '' : 'none';
+    this.setGears(manual);
     if (!on) Object.assign(this.input.touch, { steer: 0, throttle: 0, brake: 0, handbrake: 0, left: 0, right: 0, lookBack: false, active: false });
   }
+  setGears(manual) { this.el.querySelector('.t-gears').style.display = manual ? '' : 'none'; }
   dispose() { this.el.remove(); }
 }

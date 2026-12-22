@@ -29,7 +29,7 @@ export class AIDriver {
     this.recover = 0;
     // assists for AI: keep traction and ABS, steer unassisted
     vehicle.assists.steerAssist = false;
-    vehicle.assists.esc = true;
+    vehicle.assists.esc = 'full'; vehicle.assists.tcs = 'full';
   }
 
   rebuildProfile() {
@@ -92,7 +92,7 @@ export class AIDriver {
     // damp yaw: blend in the yaw-rate error
     const yaw = -v.angVel.dot(v.up);
     const wantYaw = speed * Math.tan(delta) / wb;
-    delta += clamp((wantYaw - yaw) * 0.05, -0.05, 0.05);
+    delta += clamp((wantYaw - yaw) * 0.11, -0.07, 0.07);
     const lock = v.spec.steer.lock * Math.PI / 180;
     inp.steer = clamp(delta / lock, -1, 1);
     inp.digitalSteer = false;
@@ -114,6 +114,9 @@ export class AIDriver {
     this.wide0 = wide;
     const slack = off > -0.7 ? 0.4 : 1; // sooner near the edge of the road
     if (Math.abs(wide) > slack && wide * away > 0 && speed > 15) inp.throttle = Math.min(inp.throttle, clamp(1 - (Math.abs(wide) - slack) * 0.6, 0, 1));
+    // squeeze the throttle back when the rear tyres are working near their limit
+    const rear = Math.abs(v.rearSlip) / v.surfAp();
+    if (rear > 0.75 && speed > 10) inp.throttle = Math.min(inp.throttle, clamp(1 - (rear - 0.75) * 2.2, 0.15, 1));
     inp.handbrake = 0;
 
     // --- stuck recovery: reverse out when not moving with throttle applied

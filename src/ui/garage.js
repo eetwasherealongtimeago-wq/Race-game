@@ -29,7 +29,7 @@ function setupGroups(up, tune) {
       row('rideF', 'Front', 0.01, mm), row('rideR', 'Rear', 0.01, mm)]],
     ['Gearing and steering', '', [
       ['finalDrive', 'Final drive', 0.8, 1.15, 0.01, v => v === 1 ? 'Standard' : v > 1 ? `Shorter ${pct(v)}` : `Longer ${pct(v)}`],
-      ['diffLock', 'Differential locking', 0.5, 1.6, 0.05, pct], ['steerLock', 'Steering lock', 0.8, 1.15, 0.01, pct]]],
+      ['diffLock', 'Differential locking', 0.5, 1.6, 0.05, pct], ['steerLock', 'Steering lock', 0.7, 1.5, 0.05, pct], ['steerRatio', 'Steering ratio', 0.6, 1.8, 0.05, pct]]],
     ['Brakes and aero', '', [
       ['brakeBias', 'Brake balance', 0.5, 0.75, 0.01, v => `${Math.round(v * 100)}% front`],
       ...(up.aero.clF > 0.2 || up.aero.clR > 0.2 ? [['aero', 'Wing angle', 0.5, 1.5, 0.05, pct]] : [])]],
@@ -63,7 +63,7 @@ export function garageScreens(M) {
         ${prof.current === car.uid ? '<p class="note">This is your current car.</p>' : '<button class="btn" data-act="use">Drive this car</button>'}
         <button class="btn ghost" data-act="sell">Sell for ${money(worth)}</button>`;
     } else if (tab === 'setup') {
-      const kit = car.upgrades?.susp || up.cls === 'prototype' || up.cls === 'groupc' || up.cls === 'offroad' || up.id === 'polo_wrc';
+      const kit = car.upgrades?.susp || up.cls === 'prototype' || up.cls === 'groupc' || up.cls === 'offroad' || up.works;
       body = `<div class="row"><span>Tyres</span>${seg('tyre', up.tyres.options.map(o => [o, TYRE_NAMES[o] || o]), t.tyre)}</div>
         ${groups.map(([h, hint, rows]) => rows.length ? `<section class="tune"><h4>${h}</h4>${hint ? `<p>${hint}</p>` : ''}${rows.map(([k, l, a, b, st, f]) => slider(k, t[k], a, b, st, l, f)).join('')}</section>` : '').join('')}
         ${kit ? '' : '<p class="note">A suspension kit from Upgrades opens a wider range of settings.</p>'}

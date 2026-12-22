@@ -22,7 +22,7 @@ for (const sp of specs) {
   const p = {}, s0 = track.closed ? -60 : 6;
   track.pointAt(s0, 0, p); v.place(new THREE.Vector3(p.x, p.y, p.z), p.heading);
   const ai = new AIDriver(v, track, line, { name: 'Sim', pace: 0.96, aggression: 0.4, consistency: 1, wet: 0.8, seed: 3 });
-  ai.hint = track.sampleAt(s0); Object.assign(v.assists, { abs: true, tcs: true, autoGear: true, autoClutch: true });
+  ai.hint = track.sampleAt(s0); Object.assign(v.assists, { abs: true, tcs: 'full', autoGear: true, autoClutch: true });
   let t = 0, prog = s0, last = null, start = null, top = 0, off = 0, spins = 0, lap = null, err = '', offT = -9;
   const hist = [];
   const end = track.closed ? track.length * 2 : track.length - 60;
@@ -32,7 +32,7 @@ for (const sp of specs) {
       if (last !== null) { let d = ai.s - last; if (track.closed) { if (d < -track.length / 2) d += track.length; else if (d > track.length / 2) d -= track.length; } prog += d; }
       last = ai.s;
       if (Math.abs(ai.d) > track.w[ai.hint] + 1.5) { off += DT * 3; if (process.env.WHERE && !(t - offT < 3)) console.log(`   off at s=${Math.round(ai.s)} d=${ai.d.toFixed(1)} ${Math.round(v.fwdSpeed * 3.6)} km/h`, hist.slice(-(+process.env.WHERE || 10)).join(' | ')); offT = t; }
-      if (process.env.WHERE && k % 72 === 0) hist.push(`${Math.round(ai.s)} v${Math.round(v.fwdSpeed * 3.6)}/${Math.round(ai.prof.at(ai.s) * 3.6)} b${v.input.brake.toFixed(1)} t${v.input.throttle.toFixed(1)} st${v.input.steer.toFixed(2)} yaw${(Math.atan2(v.vel.dot(v.right), v.fwdSpeed) * 57.3).toFixed(1)} tc${v.tcsCut.toFixed(2)} d${ai.d.toFixed(1)}/${ai.lineOffset(ai.s).toFixed(1)}`);
+      if (process.env.WHERE && k % 72 === 0) hist.push(`${Math.round(ai.s)} v${Math.round(v.fwdSpeed * 3.6)}/${Math.round(ai.prof.at(ai.s) * 3.6)} b${v.input.brake.toFixed(1)} t${v.input.throttle.toFixed(1)} st${v.input.steer.toFixed(2)} yaw${(Math.atan2(v.vel.dot(v.right), v.fwdSpeed) * 57.3).toFixed(1)} tc${v.tcsCut.toFixed(2)} F${((v.wheels[0].alpha+v.wheels[1].alpha)*28.65).toFixed(1)} R${((v.wheels[2].alpha+v.wheels[3].alpha)*28.65).toFixed(1)} thr${(v._throttle??0).toFixed(1)} d${ai.d.toFixed(1)}/${ai.lineOffset(ai.s).toFixed(1)}`);
       const vl = v.vel.length(); if (vl > 8 && v.vel.dot(v.fwd) / vl < 0.6) spins += DT * 3;
       const from = track.closed ? track.length : 0; // flying lap
       if (start === null && prog >= from) start = t;

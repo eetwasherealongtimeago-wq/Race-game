@@ -9,7 +9,7 @@ import { Vehicle } from '../physics/vehicle.js';
 import { Collisions, ObstacleSet } from '../physics/collide.js';
 import { SpeedProfile, carCapability } from '../ai/line.js';
 import { AIDriver } from '../ai/driver.js';
-import { CarView, loadCar } from '../render/carview.js';
+import { CarView, loadCar, loadCabin } from '../render/carview.js';
 import { buildDressing, gridSlot } from '../render/venue.js';
 import { Environment } from '../render/env.js';
 import { Effects } from '../render/effects.js';
@@ -44,7 +44,7 @@ export class Session {
 
   async load(onProgress = () => {}) {
     const { app, cfg } = this;
-    const quality = app.quality;
+    const quality = this.quality = app.quality;
     const loc = await getLocation(cfg.location, quality.world, (f, l) => onProgress(f * 0.8, l));
     const lay = layoutOf(cfg.location, cfg.layout);
     this.layout = lay;
@@ -75,12 +75,13 @@ export class Session {
     // buildings and stands keep the orbiting cameras outside them
     this.rig.occluders = loc.world.group.children.filter(o => o.userData.tag === 'venue' && o.isMesh && !o.isInstancedMesh);
     this.rig.baseFov = app.settings.fov ?? 60;
+    if (app.settings.seat) this.rig.seat = app.settings.seat;
     onProgress(0.84, 'Cars');
     // entrants
     const entries = [{ ...cfg.player, isPlayer: true }];
     if (this.mode === 'race') for (const o of cfg.field || []) entries.push({ ...o, isPlayer: false });
     const ids = [...new Set(entries.map(e => e.carId))];
-    await Promise.all(ids.map(id => Promise.all([loadCar(id), carGeo(id)])));
+    await Promise.all([...ids.map(id => Promise.all([loadCar(id), carGeo(id)])), app.settings.camera === 'cockpit' && loadCabin(entries[0].carId).catch(() => {})]);
     onProgress(0.92, 'Cars');
     const phys = { wetness: this.env.wetness, groundAt: (x, z, o) => track.groundAt(x, z, o) };
     this.phys = phys;
@@ -93,7 +94,7 @@ export class Session {
       v.damageEnabled = dmgMode !== 'off';
       v.damageScale = (e.isPlayer ? 1 : 0.6) * (spec.damageK ?? 1);
       if (e.damage) Object.assign(v.damage, structuredClone(e.damage));
-      if (e.isPlayer) Object.assign(v.assists, cfg.assists || {});
+      if (e.isPlayer) { Object.assign(v.assists, cfg.assists || {}); if (cfg.steering) v.handling = cfg.steering; }
       const view = new CarView(e.carId, await loadCar(e.carId), geo, { shadows: e.isPlayer || quality.carShadows !== false });
       if (e.paint) view.setPaint(e.paint);
       if (e.livery) view.setLivery?.(e.livery);
@@ -109,7 +110,7 @@ export class Session {
       };
       if (!e.isPlayer || cfg.bot) {
         car.ai = new AIDriver(v, track, line, e.persona || { name: 'Bot', pace: 0.95, aggression: 0.4, consistency: 1, wet: 0.8, seed: 3 }, { wetness: this.env.wetness });
-        v.assists.abs = true; v.assists.tcs = true; v.assists.autoGear = true; v.assists.autoClutch = true;
+        v.assists.abs = true; v.assists.tcs = 'full'; v.assists.autoGear = true; v.assists.autoClutch = true;
       }
       this.cars.push(car);
     }
@@ -292,6 +293,12 @@ export class Session {
     if (!this.startPos) this.startPos = this.player.v.pos.clone();
   }
 
+  // driving aids changed from the pause menu
+  setAssists(a) {
+    this.cfg.assists = a;
+    if (!this.cfg.bot) Object.assign(this.player.v.assists, a);
+  }
+
   applyInput(input) {
     const P = this.player, inp = P.v.input;
     if (P.finishedDrive) return;
@@ -305,6 +312,19 @@ export class Session {
     if (input.edges.has('shiftUp')) { if (P.v.assists.autoGear) P.v.assists.autoGear = this.cfg.assists?.autoGear ?? true; inp.shiftUp = true; }
     if (input.edges.has('shiftDown')) inp.shiftDown = true;
     if (input.edges.has('reset')) this.recover(P);
+  }
+
+  // How much of each car to draw. The full cabin is only for the car whose driver's seat the
+  // camera is in, and close-ups; cars a long way off use their simplified version.
+  updateDetail(focus) {
+    const cam = this.camera, zoom = Math.tan(cam.fov * Math.PI / 360) / 0.577; // 1 at 60 degrees
+    const inside = this.rig.mode === 'cockpit', close = this.rig.mode === 'orbit';
+    const reach = this.quality.carDetail ?? 45;
+    for (const c of this.cars) {
+      const v = c.view, d = v.root.position.distanceTo(cam.position) * zoom;
+      if (c === focus && (inside || (close && d < 9))) v.setDetail(2);
+      else v.setDetail(d < (v.detail === 0 ? reach * 0.88 : reach) ? 1 : 0);
+    }
   }
 
   physicsStep(dt, doAi) {

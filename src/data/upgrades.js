@@ -39,19 +39,45 @@ const STRENGTH = { //  E  B  D  C  W  T  A
   jesko:         [2, 4, 1, 4, 2, 4, 4],
   chiron_ss:     [2, 4, 2, 4, 5, 3, 1],
   valkyrie:      [3, 1, 3, 3, 2, 4, 5],
+  civic_ek9:     [5, 3, 3, 4, 2, 3, 1],
+  datsun_240z:   [4, 4, 3, 3, 1, 4, 2],
+  s14:           [3, 5, 4, 3, 2, 3, 1],
+  elise_s:       [3, 4, 2, 5, 1, 4, 2],
+  clio_v6:       [4, 3, 3, 3, 3, 3, 2],
+  delta_evo:     [3, 4, 3, 4, 3, 3, 1],
+  evo6:          [3, 5, 3, 3, 2, 3, 2],
+  m3_e46:        [4, 3, 3, 3, 4, 3, 1],
+  focus_rs:      [3, 4, 5, 2, 3, 3, 1],
+  supra:         [4, 5, 3, 2, 4, 2, 1],
+  nsx_r:         [4, 3, 3, 3, 1, 4, 3],
+  r34:           [3, 5, 3, 3, 4, 2, 1],
+  viper_gts:     [5, 3, 2, 3, 4, 3, 1],
+  gt2_993:       [2, 5, 3, 3, 2, 3, 3],
+  f40:           [2, 5, 4, 2, 1, 4, 3],
+  ford_gt:       [4, 4, 2, 3, 3, 3, 2],
+  xsara_wrc:     [2, 3, 2, 5, 2, 4, 3],
+  boss_302:      [5, 3, 3, 4, 3, 2, 1],
+  huracan:       [3, 4, 1, 3, 3, 3, 4],
+  amg_gtr:       [2, 4, 2, 3, 5, 3, 2],
+  mclaren_720s:  [2, 5, 2, 3, 1, 4, 4],
+  gt_one:        [2, 3, 3, 3, 2, 4, 4],
+  f355:          [5, 2, 3, 3, 3, 3, 2],
+  e_type:        [4, 3, 4, 3, 2, 4, 1],
+  carrera_gt:    [4, 2, 3, 4, 2, 3, 3],
+  gt3_992:       [3, 2, 2, 5, 2, 4, 3],
 };
 export const strengthOf = (carId, sec) => STRENGTH[carId]?.[SEC_KEYS.indexOf(sec)] ?? 3;
 const GAIN = [0, 0.5, 0.75, 1, 1.2, 1.4];
 
 // how much is left to find in a car's engine, and to take off its weight
 const HEAD = {
-  power: { rally: 0.9, offroad: 0.7, sports: 1, hyper: 0.5, prototype: 0.45, groupc: 0.45, classic: 1, utility: 1, polo_wrc: 0.5 },
-  weight: { rally: 0.9, offroad: 0.9, sports: 1, hyper: 0.65, prototype: 0.35, groupc: 0.4, classic: 0.9, utility: 1.1, polo_wrc: 0.4 },
+  power: { rally: 0.9, offroad: 0.7, sports: 1, super: 0.75, hyper: 0.5, prototype: 0.45, groupc: 0.45, classic: 1, utility: 1, works: 0.5 },
+  weight: { rally: 0.9, offroad: 0.9, sports: 1, super: 0.8, hyper: 0.65, prototype: 0.35, groupc: 0.4, classic: 0.9, utility: 1.1, works: 0.4 },
 };
-const head = (kind, car) => HEAD[kind][car.id] ?? HEAD[kind][car.cls] ?? 1;
+const head = (kind, car) => HEAD[kind][car.works ? 'works' : car.cls] ?? 1;
 
 const RACE = c => c.cls === 'prototype' || c.cls === 'groupc';
-const COMP = c => RACE(c) || c.id === 'polo_wrc' || c.cls === 'offroad'; // built for competition
+const COMP = c => RACE(c) || c.works || c.cls === 'offroad'; // built for competition
 const rotary = c => c.engine.layout.startsWith('rotary');
 const quickBox = c => c.gearbox.type === 'sequential' || c.gearbox.type === 'dct';
 const boosted = (c, u) => !!c.engine.turbo || !!u.forced;

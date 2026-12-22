@@ -3,27 +3,23 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { PAINT } from '../data/paint.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map();
 
-// the body-colour material of each model
-export const PAINT = {
-  ae86: /AE86_Carpaint/, beetle: /Beetle_1968_Base/, cobra427: /cobra427_paint$/, express_van: /^CGphong5SG1$/,
-  golf_gti: /^vM_CarPaint_Max1$/, gt1_98: /mm_ext1$/, hoggar: /^CarPaint$/, impreza_22b: /^material$/,
-  m3_e30: /^BMWM_CarPaint_Max1$/, mini_cooper_s: /^CarPaint_Color_1$/, miura: /^Color_P$/, p919: /mm_ext1$/,
-  polo_wrc: /^carpaint$/, ranger_dakar: /^carpaint$/, rx7_fd: /^mazdaM_CarPaint_Max_018$/, sport_quattro: /Audi_S1_Red_Base1/,
-  porsche_962c: /^chassi_962c_st$/, sauber_c9: /^Mesh2Mtl\.005$/, jaguar_xjr9: /^Vehicle_Exterior_mm_ext$/, mazda_787b: /^Mesh9Mtl/, nissan_r89c: /^Mesh(3|17|18)Mtl$/,
-  mclaren_f1: /RearKit_0000\.001SG1$/, laferrari: /^uv1MAT_Carpaint_Red1$/, porsche_918: /2015Paint_Material1$/, mclaren_p1: /2014Paint_Material1$/,
-  jesko: /mm_ext1$/, chiron_ss: /2022Paint_Material1$/, valkyrie: /2022Paint_Material1$/,
-};
-
-export function loadCar(id) {
-  if (!cache.has(id)) {
-    cache.set(id, new Promise((res, rej) => loader.load(`assets/cars/${id}.glb`, g => res(g.scene), undefined, rej)));
+// A car comes as two files: the outside with a light cabin and a far version, and the full
+// cabin, which is only fetched for a car someone looks at closely or sits in.
+const fetchCar = file => {
+  if (!cache.has(file)) {
+    const p = new Promise((res, rej) => loader.load(`assets/cars/${file}.glb`, g => res(g.scene), undefined, rej));
+    p.catch(() => cache.delete(file));
+    cache.set(file, p);
   }
-  return cache.get(id);
-}
+  return cache.get(file);
+};
+export const loadCar = id => fetchCar(id);
+export const loadCabin = id => fetchCar(id + '.cabin');
 
 // Paint: hue/saturation/value applied after the base map, so liveries keep their artwork.
 // Liveries are drawn in the car's own frame (stripes, bands, two-tone, door numbers), and
@@ -96,7 +92,9 @@ export class CarView {
     const order = ['FL', 'FR', 'RL', 'RR'];
     const paintRe = PAINT[id];
     const cloned = new Map();
-    const own = m => {
+    this.near = []; this.light = []; this.far = []; this.full = []; // what each level of detail shows
+    this.shadows = opts.shadows !== false;
+    const own = this.own = m => {
       if (!cloned.has(m)) {
         const c = m.clone();
         if (paintRe && paintRe.test(m.name)) paintShader(c, this.paint);
@@ -114,18 +112,48 @@ export class CarView {
       }
       const n = o.name;
       let k;
+      if (n === 'body_out' || n.startsWith('hub_')) this.near.push(o);
+      else if (n === 'body_lo') this.light.push(o);
+      else if (n === 'body_far' || n.startsWith('far_')) this.far.push(o);
       if ((k = order.indexOf(n.replace('wheel_', ''))) >= 0 && n.startsWith('wheel_')) this.wheels[k] = { node: o, rest: o.position.clone() };
       else if ((k = order.indexOf(n.replace('hub_', ''))) >= 0 && n.startsWith('hub_')) this.hubs[k] = { node: o, rest: o.position.clone() };
       else if (n === 'steer') this.steerNode = { node: o, rest: o.quaternion.clone() };
     });
     // body and steering wheel hang from one group, so ride height moves them without the wheels
     this.sprung = new THREE.Group();
-    for (const o of this.model.children.filter(c => c.name === 'body' || c.name === 'steer')) this.sprung.add(o);
+    for (const o of this.model.children.filter(c => c.name.startsWith('body_'))) this.sprung.add(o);
     this.model.add(this.sprung);
+    // a wheel holds its own far version, so its near meshes are listed one by one
+    for (const w of this.wheels) if (w) w.node.children.forEach(c => { if (!c.name.startsWith('far_')) this.near.push(c); });
+    this.wheelMesh = this.wheels.filter(w => w?.node.isMesh).map(w => w.node);
     for (const m of this.lights.tail) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); m.emissiveMap ??= m.map; }
     for (const m of this.lights.head) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); }
     if (geo.steer) this.steerAxis = new THREE.Vector3(...geo.steer.axis).normalize();
     this.headOn = false;
+    this.setDetail(1);
+  }
+
+  // adds the full cabin once it has loaded
+  addCabin(source) {
+    if (this.full.length || !source) return;
+    const c = source.clone(true);
+    for (const o of [...c.children]) {
+      o.traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; m.material = Array.isArray(m.material) ? m.material.map(this.own) : this.own(m.material); } });
+      if (o.name === 'steer') this.steerNode = { node: o, rest: o.quaternion.clone() };
+      this.sprung.add(o); this.full.push(o);
+    }
+    const d = this.detail; this.detail = null; this.setDetail(d ?? 1);
+  }
+  // 0 far away, 1 near with a light cabin, 2 near with the full cabin
+  setDetail(d) {
+    if (d === this.detail) return;
+    this.detail = d;
+    if (d === 2 && !this.wantCabin) { this.wantCabin = true; loadCabin(this.id).then(c => this.addCabin(c), () => { this.wantCabin = false; }); }
+    const full = d === 2 && this.full.length > 0;
+    for (const o of this.near) o.visible = d > 0;
+    for (const o of this.light) o.visible = d > 0 && !full;
+    for (const o of this.full) o.visible = full;
+    for (const o of this.far) o.visible = d === 0;
   }
 
   // working headlight beams (player car and nearby cars only: each is a real light)

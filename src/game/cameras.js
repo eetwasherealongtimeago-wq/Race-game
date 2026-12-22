@@ -5,7 +5,7 @@ import { clamp, lerp } from '../world/noise.js';
 
 const _ray = new THREE.Raycaster(), _rd = new THREE.Vector3();
 
-export const CAMERA_NAMES = { chase: 'Chase', far: 'Chase far', hood: 'Hood', bumper: 'Bumper', cockpit: 'Cockpit', tv: 'Trackside', orbit: 'Orbit' };
+export const CAMERA_NAMES = { chase: 'Chase', far: 'Chase far', hood: 'Hood', bumper: 'Bumper', cockpit: 'First person', tv: 'Trackside', orbit: 'Orbit' };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _g = {};
 const UP = new THREE.Vector3(0, 1, 0);
@@ -24,6 +24,8 @@ export class CameraRig {
     this.reset = true;
     this.head = new THREE.Vector3();
     this.headVel = new THREE.Vector3();
+    this.glance = 0;
+    this.seat = { fov: 66, height: 0, reach: 0, look: 0.5, motion: 0.6 }; // first person, from the settings
     this.yaw = 0;
     this.orbit = { yaw: 0.6, pitch: 0.18, dist: 7, auto: true, target: new THREE.Vector3() };
     this.tvCams = track ? this.placeTv(track) : [];
@@ -33,7 +35,7 @@ export class CameraRig {
 
   modesFor(target) {
     const m = ['chase', 'far', 'hood', 'bumper'];
-    if (target?.geo?.steer) m.push('cockpit');
+    if (target?.geo?.eye) m.push('cockpit');
     m.push('tv');
     return m;
   }
@@ -122,11 +124,11 @@ export class CameraRig {
       let x = 0, y, z;
       if (m === 'hood') { y = geo.height * 0.86 + 0.08; z = geo.centerZ - geo.length * 0.16; }
       else if (m === 'bumper') { y = 0.5; z = geo.centerZ - geo.length / 2 - 0.05; }
-      else { const s = geo.steer; x = s.x; y = s.y + 0.36; z = s.z + 0.52; }
+      else { const s = geo.eye; x = s.x; y = s.y + this.seat.height + (target.view?.sprung.position.y || 0); z = s.z + this.seat.reach; }
       // the head moves a little with acceleration (spring), in the car frame
       if (m === 'cockpit') {
         const g = v.gForce || _w.set(0, 0, 0);
-        const tx = clamp(-g.x * 0.03, -0.06, 0.06), tz = clamp(g.z * 0.025, -0.05, 0.05);
+        const k = this.seat.motion / 0.6, tx = clamp(-g.x * 0.03, -0.06, 0.06) * k, tz = clamp(g.z * 0.025, -0.05, 0.05) * k;
         const n = Math.min(30, Math.ceil(dt / (1 / 240))), h = dt / n;
         for (let i = 0; i < n; i++) {
           this.headVel.x += ((tx - this.head.x) * 90 - this.headVel.x * 12) * h;
@@ -138,7 +140,13 @@ export class CameraRig {
       toWorld(x, y, z, cam.position);
       cam.quaternion.copy(q);
       if (back) cam.quaternion.multiply(_q.setFromAxisAngle(UP, Math.PI));
-      if (m === 'cockpit') { cam.quaternion.multiply(_q.setFromAxisAngle(_w.set(1, 0, 0), -0.07)); fov = this.baseFov + 6; }
+      if (m === 'cockpit') {
+        // the driver's eyes turn a little towards where the car is going
+        const want = back || speed < 3 ? 0 : clamp((v.angVel?.y ?? 0) * 0.55 - (v.steerAngle || 0) * 0.5, -0.45, 0.45) * this.seat.look * clamp(speed / 14, 0, 1);
+        this.glance = this.reset ? 0 : lerp(this.glance, want, 1 - Math.exp(-dt * 4));
+        cam.quaternion.multiply(_q.setFromAxisAngle(UP, this.glance)).multiply(_q.setFromAxisAngle(_w.set(1, 0, 0), -0.07));
+        fov = this.seat.fov;
+      }
       else if (m === 'bumper') fov = this.baseFov + 4;
       // pitch the bumper/hood view against the body's pitch a little so the horizon is steadier
       cam.up.copy(UP);

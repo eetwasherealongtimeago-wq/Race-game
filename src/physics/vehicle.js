@@ -13,6 +13,8 @@ const _m3 = new Matrix3();
 const _ground = { h: 0, nx: 0, ny: 1, nz: 0, surf: 0, wet: 0, bump: 0 };
 
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+// inverse of the tyre force curve on tarmac: turns a share of peak grip into a share of peak slip
+const STEER_C = 1.45, STEER_B = Math.tan(Math.PI / (2 * STEER_C));
 
 export class Wheel {
   constructor(i, pos, radius, width, spec, axle) {
@@ -63,7 +65,7 @@ export class Vehicle {
     this.wheelbase = zr - zf;
     this.cog = new Vector3(0, spec.cogHeight, zr - wf * (zr - zf)); // in model frame
     const L = geo.length, W = geo.width, H = geo.height;
-    const k = spec.inertiaScale ?? 0.82;
+    const k = spec.inertiaScale ?? 0.82; // mass sits nearer the middle than in a solid box
     this.Ib = new Vector3(m / 12 * (H * H + L * L) * k, m / 12 * (W * W + L * L) * k, m / 12 * (W * W + H * H) * k * 0.9);
     this.IbInv = new Vector3(1 / this.Ib.x, 1 / this.Ib.y, 1 / this.Ib.z);
     this.half = new Vector3(W / 2, H / 2, L / 2);
@@ -96,6 +98,9 @@ export class Vehicle {
     this.input = { steer: 0, throttle: 0, brake: 0, handbrake: 0, clutch: 1, shiftUp: false, shiftDown: false };
     this.steerAngle = 0;
     this.assists = { abs: true, tcs: true, esc: true, autoGear: true, autoClutch: true, steerAssist: true };
+    // how the driver has the steering set up; see the Steering settings
+    this.handling = { amount: 1, fast: 1, turnIn: 1, centre: 1, counter: 0.6 };
+    this.rearNow = 0; this.rearRate = 0; this.rearSlip = 0;
     this.tcsCut = 0; this.absActive = false; this.tcsActive = false; this.escActive = false;
     this.damage = { engine: 0, steer: 0, susp: 0, gearbox: 0, total: 0, zones: [0, 0, 0, 0] };
     this.speed = 0; this.fwdSpeed = 0;
@@ -165,25 +170,39 @@ export class Vehicle {
   processInput(dt) {
     const inp = this.input, A = this.assists, dtr = this.dt;
     const v = this.fwdSpeed;
+    // slip angle of the rear axle and where it is heading a tenth of a second from now
+    const ar = (this.wheels[2].alpha + this.wheels[3].alpha) * 0.5;
+    this.rearRate += ((ar - this.rearNow) / dt - this.rearRate) * Math.min(1, dt * 25);
+    this.rearNow = ar;
+    this.rearSlip = ar + clamp(this.rearRate, -3, 3) * 0.1;
     // steering: rate limit and speed-sensitive limit for digital input
     const lock = this.spec.steer.lock * Math.PI / 180;
-    let target = inp.steer * lock;
+    const H = this.handling;
+    let target = inp.steer * lock, reach = lock;
     if (A.steerAssist) {
-      // keep the front tyres near their peak slip angle: geometric angle for a 1 g turn plus peak slip
-      const vv = Math.max(4, Math.abs(v));
-      const lim = Math.min(lock, this.wheelbase * G / (vv * vv) + this.surfAp() * 1.5);
-      target = inp.steer * lim;
-    }
-    if (A.steerAssist && Math.abs(v) > 4) {
-      // counter-steer help: point the fronts along the slide once the rear exceeds normal cornering slip
-      const ar = (this.wheels[2].alpha + this.wheels[3].alpha) * 0.5;
-      const ex = Math.sign(ar) * Math.max(0, Math.abs(ar) - this.surfAp() * 0.6);
-      target += clamp(-ex * 0.9, -lock * 0.5, lock * 0.5);
+      // The driver asks for a share of the grip the front tyres have. Full input holds them at
+      // their best slip angle whatever the speed, measured from the way the front axle is
+      // really travelling, so a slide is met with opposite lock instead of more scrub.
+      const u = inp.steer, au = Math.abs(u), yaw = -this.angVel.dot(this.up);
+      const ap = this.surfAp() * 1.05 * H.amount * (1 + (H.fast - 1) * clamp((Math.abs(v) - 14) / 30, 0, 1));
+      const zf = (this.wheels[0].local.z + this.wheels[1].local.z) / 2;
+      const dir = Math.atan2(this.vel.dot(this.right) - yaw * zf, Math.max(2, Math.abs(v))) * Math.sign(v || 1);
+      const slide = dir * yaw < 0 ? clamp((Math.abs(dir) - 0.02) / 0.05, 0, 1) * H.counter : 0;
+      const follow = u * dir > 0 ? Math.max(au, slide) : slide;
+      // once the rear is past its best, stop asking the front for more, as a driver would
+      const over = this.rearSlip * yaw > 0 && u * yaw > 0 ? clamp((Math.abs(this.rearSlip) / this.surfAp() - 0.75) / 0.7, 0, 1) * H.counter : 0;
+      const ask = Math.min(1, au) * (1 - over);
+      const want = Math.sign(u) * Math.atan(Math.tan(Math.asin(ask) / STEER_C) / STEER_B * ap) + follow * dir;
+      const b = clamp((Math.abs(v) - 2.5) / 6, 0, 1);
+      reach = lock + (Math.min(lock, ap + Math.abs(dir)) - lock) * b;
+      target = clamp(target + (want - target) * b, -lock, lock);
     }
     target += this.damage.steer * 0.04;
-    const rate = (inp.digitalSteer ? 2.2 : 7) * lock;
-    const dS = clamp(target - this.steerAngle, -rate * dt, rate * dt);
-    this.steerAngle += dS;
+    // keys and buttons sweep across the useful range in a fixed time; letting go is quicker
+    const back = Math.abs(target) < Math.abs(this.steerAngle) || target * this.steerAngle < 0;
+    const quick = this.spec.steer.ratio ?? 1;
+    const rate = inp.digitalSteer ? Math.max(0.06, reach) * (back ? 7.5 * H.centre : 4.6 * H.turnIn) * quick : Math.max(7 * lock * H.turnIn * quick, 2.5);
+    this.steerAngle += clamp(target - this.steerAngle, -rate * dt, rate * dt);
     // Ackermann
     const L = this.wheelbase, T = Math.abs(this.wheels[0].local.x - this.wheels[1].local.x);
     const a = this.steerAngle;
@@ -215,7 +234,9 @@ export class Vehicle {
         const sr = (w.w * w.radius - w.vLong) * (this.dt.gear < 0 ? -1 : 1) / Math.max(Math.abs(w.vLong), 4);
         if (sr > slip) slip = sr;
       }
-      const target = this.surfKp() * 0.6; // well below the peak to keep lateral grip
+      // sport lets the tyres reach their peak and leaves room to slide; full keeps a margin
+      const use = Math.min(1, Math.abs(this.wheels[2].alpha + this.wheels[3].alpha) * 0.5 / this.surfAp());
+      const target = this.surfKp() * (A.tcs === 'full' ? 0.7 - 0.25 * use : 1.05 - 0.3 * use);
       const e = (slip - target) / target;
       this._tcsI = clamp((this._tcsI || 0) + clamp(e, -1, 3) * dt * (e > 0 ? 9 : 6), 0, 0.92);
       this.tcsCut = clamp(this._tcsI + 0.5 * Math.max(0, e), 0, 0.95);
@@ -243,22 +264,16 @@ export class Vehicle {
       if (!w.front && inp.handbrake > 0) t += inp.handbrake * b.handbrake;
       brakes[w.i] = t;
     }
-    // stability control: brake one wheel in proportion to yaw-rate error and body slip
+    // stability control: catches the car once the rear tyres are past their best slip angle by
+    // braking the outside front wheel. Sport allows a real slide first, full steps in early.
     this.escActive = false;
-    if (A.esc && Math.abs(v) > 6) {
-      const yaw = -this.angVel.dot(this.up); // + = turning right
-      const target = v * Math.tan(this.steerAngle) / (this.wheelbase * (1 + 0.0022 * v * v));
-      const beta = Math.atan2(this.vel.dot(this.right), Math.abs(v));
-      const maxYaw = 9.81 * 1.05 / Math.max(5, Math.abs(v));
-      const tgt = clamp(target, -maxYaw, maxYaw);
-      const err = yaw - tgt;
-      const over = Math.sign(err) === Math.sign(yaw) || Math.abs(tgt) < 0.02;
-      const mag = Math.max(0, Math.abs(err) - 0.03) * 3.2 + Math.max(0, Math.abs(beta) - 0.05) * 4;
+    if (A.esc && Math.abs(v) > 6 && !(inp.handbrake > 0)) {
+      const slip = this.rearSlip, ap = this.surfAp(), full = A.esc === 'full';
+      const yaw = -this.angVel.dot(this.up), growing = slip * yaw > 0 ? 1 : 0;
+      const mag = clamp((Math.abs(slip) / ap - (full ? 0.75 : 1.1)) * (full ? 2 : 1.4), 0, 1) * growing;
       if (mag > 0) {
-        const amt = clamp(mag, 0, 1) * b.torque * 0.45;
-        if (over) brakes[err > 0 ? 0 : 1] += amt; // outside front
-        else brakes[tgt > 0 ? 3 : 2] += amt * 0.6; // inside rear
-        throttle *= 1 - clamp(mag * 1.5, 0, 0.8);
+        brakes[yaw > 0 ? 0 : 1] += mag * b.torque * 0.45;
+        throttle *= 1 - mag * (full ? 0.85 : 0.6);
         this.escActive = mag > 0.05;
       }
     }
@@ -363,7 +378,7 @@ export class Vehicle {
     const F = _f.set(0, -G * this.mass, 0);
     const T = this._T || (this._T = new Vector3()); T.set(0, 0, 0);
     const tyre = this.tyreType;
-    const grip = this.spec.tyres.grip ?? 1, loose = this.spec.tyres.loose ?? 0;
+    const grip = this.spec.tyres.grip ?? 1, loose = this.spec.tyres.loose ?? 0, bal = this.spec.tyres.balance ?? 0;
     const wet = this.world.wetness || 0;
     let anyContact = false;
     const sw = this.wheels;
@@ -450,7 +465,7 @@ export class Vehicle {
       w.kappa = kappa; w.alpha = Math.atan(tana);
       // peak friction with load sensitivity, surface, wetness and damage
       const wetLoss = S.wetLoss * w.wet * (this.spec.tyres.type === 'slick' ? 1.6 : 1);
-      const mu = S.grip[this.tyreIdx] * grip * (1 + loose * S.loose) * (1 - ls * (w.Fz - w.load0) / w.load0) * (1 - wetLoss);
+      const mu = S.grip[this.tyreIdx] * grip * (w.front ? 1 + bal : 1 - bal) * (1 + loose * S.loose) * (1 - ls * (w.Fz - w.load0) / w.load0) * (1 - wetLoss);
       const kp = S.kp * tyre.kp, ap = S.ap * tyre.ap;
       const C = S.shape * tyre.shape;
       const B = Math.tan(Math.PI / (2 * C));
@@ -460,7 +475,7 @@ export class Vehicle {
       if (rho > 1e-6) {
         const f = Math.sin(C * Math.atan(B * rho));
         const D = mu * w.Fz;
-        Fx = D * f * sx / rho;
+        Fx = D * f * sx / rho * tyre.pull; // tyres drive and brake a little harder than they corner
         Fy = D * f * sy / rho * 0.97;
       }
       // low-speed damping keeps a parked car still without jitter
