@@ -13,5 +13,6 @@ await page.goto(url, { waitUntil: 'load' });
 if (ev) { try { await page.evaluate(ev); } catch (e) { logs.push('[eval] ' + e.message); } }
 await page.waitForTimeout(+wait);
 await page.screenshot({ path: out });
-console.log(logs.slice(-40).join('\n'));
+try { console.log('stats', JSON.stringify(await page.evaluate(() => window.__stats))); } catch (e) {}
+console.log(logs.filter(l => !/GL Driver|PCFSoft/.test(l)).slice(-40).join('\n'));
 await browser.close();
