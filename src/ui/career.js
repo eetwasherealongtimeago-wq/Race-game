@@ -3,7 +3,7 @@ import { CAR_BY_ID } from '../data/cars.js';
 import { CHAMPIONSHIPS, CHAMP_BY_ID, championshipField } from '../data/career.js';
 import { LOCATIONS } from '../world/tracks.js';
 import { TIME_NAMES } from '../render/env.js';
-import { careerEvent, layoutName } from '../game/events.js';
+import { careerEvent, layoutName, prizeScale } from '../game/events.js';
 import { esc, money } from './dom.js';
 import { fmt, ordinal } from './hud.js';
 
@@ -47,7 +47,7 @@ export function careerScreens(M) {
       <div class="panel scroll">
         <section><h2>Cars</h2><p>${c.cars.map(id => esc(CAR_BY_ID[id].name)).join(', ')}</p></section>
         <section><h2>Rounds</h2><ol class="rounds">${rounds}</ol></section>
-        <section><h2>Prize money</h2><p>${money(c.prize[0])} for a win · ${money(c.bonus)} for the title</p></section>
+        <section><h2>Prize money</h2><p>${money(c.prize[0] * prizeScale(p))} for a win · ${money(c.bonus * prizeScale(p))} for the title</p></section>
         <section><h2>${fresh ? 'Entry list' : 'Standings'}</h2><table class="mini"><tbody>${standings.slice(0, 10).map(([n, pts], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${i + 1}</td><td>${esc(n)}</td><td>${fresh ? '' : pts}</td></tr>`).join('')}</tbody></table></section>
         ${cs?.done ? `<p class="note">Last season: ${ordinal(cs.finalPos)} in the championship. Starting again begins a new season.</p>` : ''}
       </div>

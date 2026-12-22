@@ -143,29 +143,36 @@ export class EventRunner {
     return out;
   }
 
-  // points and prize money for a career round; the championship advances
   careerRound(out) {
-    const d = this.def, champ = CHAMP_BY_ID[d.champId], p = this.store.profile;
-    const cs = p.career[d.champId] || (p.career[d.champId] = { round: 0, points: {}, results: [] });
-    const order = d.kind === 'race' ? out.res.table.map(r => ({ name: r.player ? 'You' : r.name, pos: r.pos })) : out.overall.map(r => ({ name: r.player ? 'You' : r.name, pos: r.pos }));
-    for (const r of order) cs.points[r.name] = (cs.points[r.name] || 0) + (POINTS[r.pos - 1] || 0);
-    const prize = champ.prize[out.pos - 1] || 0;
-    cs.results.push({ pos: out.pos, prize });
-    cs.round = d.round + 1;
-    p.credits += prize;
-    p.stats.credits += prize;
-    const result = { prize, points: POINTS[out.pos - 1] || 0 };
-    if (cs.round >= champ.rounds.length) {
-      const table = Object.entries(cs.points).sort((a, b) => b[1] - a[1]);
-      const place = table.findIndex(([n]) => n === 'You') + 1;
-      cs.done = true; cs.best = Math.min(cs.best || 99, place);
-      cs.finalPos = place;
-      if (place === 1) { p.credits += champ.bonus; p.stats.credits += champ.bonus; result.bonus = champ.bonus; }
-      result.champPos = place;
-    }
-    result.standings = Object.entries(cs.points).sort((a, b) => b[1] - a[1]).map(([name, pts], i) => ({ pos: i + 1, name, pts, player: name === 'You' }));
-    return result;
+    const d = this.def, p = this.store.profile;
+    const rows = d.kind === 'race' ? out.res.table : out.overall;
+    return settleRound(p, d.champId, d.round, rows.map(r => ({ name: r.player ? 'You' : r.name, pos: r.pos })), out.pos);
   }
+}
+
+export const prizeScale = p => (p.codes?.payday ? 10 : 1);
+
+// points and prize money for a career round; the championship advances
+export function settleRound(p, champId, round, order, pos) {
+  const champ = CHAMP_BY_ID[champId], k = prizeScale(p);
+  const cs = p.career[champId] || (p.career[champId] = { round: 0, points: {}, results: [] });
+  for (const r of order) cs.points[r.name] = (cs.points[r.name] || 0) + (POINTS[r.pos - 1] || 0);
+  const prize = (champ.prize[pos - 1] || 0) * k;
+  cs.results.push({ pos, prize });
+  cs.round = round + 1;
+  p.credits += prize;
+  p.stats.credits += prize;
+  const result = { prize, points: POINTS[pos - 1] || 0 };
+  const table = Object.entries(cs.points).sort((a, b) => b[1] - a[1]);
+  if (cs.round >= champ.rounds.length) {
+    const place = table.findIndex(([n]) => n === 'You') + 1;
+    cs.done = true; cs.best = Math.min(cs.best || 99, place);
+    cs.finalPos = place;
+    if (place === 1) { const bonus = champ.bonus * k; p.credits += bonus; p.stats.credits += bonus; result.bonus = bonus; }
+    result.champPos = place;
+  }
+  result.standings = table.map(([name, pts], i) => ({ pos: i + 1, name, pts, player: name === 'You' }));
+  return result;
 }
 
 // Build an event for a career round

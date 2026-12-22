@@ -192,6 +192,11 @@ dt { color: var(--ink3); font-size: 14px; } dd { margin: 0; font: 600 17px var(-
 .swatch, .swatch2 { width: 34px; height: 34px; background: var(--c); border: 2px solid transparent; outline: 1px solid rgba(255,255,255,.15); }
 .swatch[data-c=factory] { width: auto; padding: 0 10px; background: var(--g2); font-size: 13px; }
 .swatch.on, .swatch2.on { border-color: var(--ink); }
+.codeform { display: flex; gap: 8px; margin-top: 8px; }
+.codeform input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--g4); border-radius: 0; background: var(--g1); color: var(--ink); font: 600 22px var(--fc); letter-spacing: .04em; text-transform: uppercase; -webkit-user-select: text; user-select: text; }
+.codeform input::placeholder { color: var(--ink3); text-transform: none; letter-spacing: 0; }
+.panel .codemsg { min-height: 24px; margin: 10px 0 4px; color: var(--ink); } .panel .codemsg.bad { color: var(--red2); }
+.brand { touch-action: manipulation; }
 .empty { justify-content: center; flex: 1; max-width: 440px; }
 .empty .btn { align-self: flex-start; }
 .rounds { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
