@@ -7,6 +7,13 @@ import { geoFromMeta } from '../data/cars.js';
 
 let current = null; // { id, quality key, track, world, lines: Map }
 const geoCache = new Map();
+const trackCache = new Map();
+
+// the location's road without its rendered world (map thumbnails, setup screens)
+export function baseTrack(locId) {
+  if (!trackCache.has(locId)) trackCache.set(locId, locId === 'rally' ? buildRally() : buildCircuit());
+  return trackCache.get(locId);
+}
 
 export function layoutOf(locId, layoutId) {
   const loc = LOCATIONS[locId];
@@ -19,7 +26,7 @@ export async function getLocation(locId, quality, onProgress = () => {}) {
   if (current) { current.world.dispose?.(); current = null; }
   onProgress(0.02, 'Terrain');
   await new Promise(r => setTimeout(r, 0));
-  const track = locId === 'rally' ? buildRally() : buildCircuit();
+  const track = baseTrack(locId);
   const base = { id: locId, qk, track, lines: new Map(), reversed: null };
   base.line = new RacingLine(track);
   base.lines.set(false, base.line);

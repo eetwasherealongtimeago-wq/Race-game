@@ -29,6 +29,7 @@ const copy = (src, dst) => {
 };
 copy('src/index.html', 'dist/index.html');
 copy('src/style.css', 'dist/style.css');
+copy('src/audio/engine.worklet.js', 'dist/engine-worklet.js');
 copy('assets', 'dist/assets');
 if (entries.preview) copy('tools/preview/preview.html', 'dist/preview.html');
 let total = 0;

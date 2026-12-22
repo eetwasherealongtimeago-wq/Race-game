@@ -147,6 +147,12 @@ export class Environment {
     this.update(0, null);
   }
 
+  dispose() {
+    for (const o of [this.sky, this.stars, this.moon, this.rain, this.envSky]) { o.geometry?.dispose(); o.material?.dispose(); }
+    this.scene.environment?.dispose?.();
+    this.pmrem.dispose();
+  }
+
   setWeather(key) { this.target = WEATHER[key] || WEATHER.clear; this.weatherKey = key; }
   get isNight() { return this.night > 0.5; }
 
@@ -208,7 +214,7 @@ export class Environment {
     fog.lerp(_c2.setRGB(0.012, 0.016, 0.03), night);
     this.scene.fog.color.copy(fog);
     this.scene.fog.density = this.cur.fog * (this.q.drawScale || 1) * lerp(1, 1.6, night * 0.5);
-    this.renderer.toneMappingExposure = lerp(lerp(0.5, 0.62, dim) * (1 + golden * 0.35), 1.15, night);
+    this.renderer.toneMappingExposure = lerp(lerp(0.5, 0.62, dim) * (1 + golden * 0.35), 1.15, night) * (this.exposure ?? 1);
     // sky dome
     u.cloudCoverage.value = lerp(0.05, 1.0, this.cur.cloud);
     u.cloudDensity.value = lerp(0.3, 1.2, this.cur.cloud);

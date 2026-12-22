@@ -72,6 +72,11 @@ export class Store {
     }
   }
 
+  reset() {
+    this.profile = newProfile();
+    this.save();
+  }
+
   car(uid) { return this.profile.cars.find(c => c.uid === uid); }
   get currentCar() { return this.car(this.profile.current) || this.profile.cars[0] || null; }
 }

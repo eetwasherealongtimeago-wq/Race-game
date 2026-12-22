@@ -304,7 +304,7 @@ export class Session {
     if (doAi) {
       const others = this._others || (this._others = cars.map(c => ({ s: 0, d: 0, speed: 0, vehicle: c.v })));
       cars.forEach((c, i) => { const o = others[i]; o.s = c.s; o.d = c.d; o.speed = c.v.fwdSpeed; });
-      const started = this.phase === 'running' || this.phase === 'finished';
+      const started = this.phase === 'running' || this.phase === 'finished' || this.phase === 'done';
       for (const c of cars) if (c.ai && !c.aiParked) c.ai.update(dt * 3, others, started);
     }
     for (const c of cars) {
@@ -438,6 +438,8 @@ export class Session {
     c.finished = true;
     c.finishTime = this.raceTime;
     c.finishPos = this.cars.filter(o => o.finished).length;
+    // AI ease off for a cool-down lap
+    if (c.ai && !c.isPlayer) { c.ai.p = { ...c.ai.p, pace: Math.min(c.ai.p.pace, 0.84), aggression: 0 }; c.ai.rebuildProfile(); c.ai.mistakeTimer = 1e9; }
     if (c.isPlayer || this.phase !== 'finished') {
       if (this.phase !== 'finished') this.phase = 'finished';
     }

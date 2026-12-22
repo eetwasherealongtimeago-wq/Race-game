@@ -8,6 +8,7 @@ import { Hud } from './ui/hud.js';
 import { Store, DIFFICULTY } from './game/store.js';
 import { buildNotes, CoDriver } from './game/pacenotes.js';
 import { Ghost, ReplayPlayer } from './game/replay.js';
+import { GameAudio } from './audio/audio.js';
 import { CarView, loadCar } from './render/carview.js';
 
 export const QUALITY = {
@@ -32,6 +33,7 @@ export class App {
     this.input = new Input(this.settings.controls);
     this.hasTouch = matchMedia('(pointer: coarse)').matches;
     if (this.hasTouch) document.body.classList.add('has-touch');
+    this.audio = new GameAudio(this.settings);
     this.hud = new Hud(this.ui, this.settings);
     this.hud.show(false);
     this.touch = this.hasTouch ? new TouchControls(this.input, this.ui) : null;
@@ -146,7 +148,8 @@ export class App {
     const s = this.session;
     if (this.state === 'session' && s) {
       const inp = this.input.poll(dt, s.player.v.speed);
-      if (inp.edges.has('pause')) this.setPaused(!s.paused);
+      if (inp.edges.has('pause') && !this.blockPause) this.setPaused(!s.paused);
+      if (inp.edges.has('skip') || (this.input.down.has('Enter') && s.phase === 'intro')) s.introT = 99;
       if (!s.paused) {
         if (inp.edges.has('camera')) { const m = s.rig.next(s.player); this.settings.camera = m; }
         if (inp.edges.has('hud')) { this.settings.hud = !this.settings.hud; this.hud.show(this.settings.hud); }

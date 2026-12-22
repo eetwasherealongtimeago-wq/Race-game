@@ -1,12 +1,17 @@
 import { App } from './app.js';
 import { DRIVERS } from './ai/driver.js';
+import { Menus } from './ui/menus.js';
 
 const app = new App();
-window.__game = app;
+const menus = new Menus(app);
+window.__game = app; window.__menus = menus;
+app.store.connect().then(() => { if (app.state === 'menu') menus.home0(); });
 
 // direct start for development: ?play=race|rally|trial|free&loc=&layout=&car=&ai=&laps=&bot=1
 const Q = new URLSearchParams(location.search);
-if (Q.get('play')) {
+if (!Q.get('play')) menus.home0();
+else {
+  menus.hide();
   const mode = Q.get('play');
   const loc = Q.get('loc') || (mode === 'rally' ? 'rally' : 'circuit');
   const car = Q.get('car') || (loc === 'rally' ? 'polo_wrc' : 'm3_e30');
