@@ -30,7 +30,7 @@ export function settingsScreen(M, p) {
       <p class="note">With mouse steering on, move the mouse sideways to steer; left button accelerates, right button brakes, wheel changes gear.</p>
       <button class="btn ghost" data-act="defaults">Restore default controls</button>`;
   } else if (tab === 'display') {
-    body = `<div class="row"><span>Graphics</span>${seg('quality', Object.entries(QUALITY).map(([k, q]) => [k, q.name]), S.quality)}</div>
+    body = `<div class="row"><span>Graphics</span>${seg('quality', [['auto', 'Automatic'], ...Object.entries(QUALITY).map(([k, q]) => [k, q.name])], S.quality)}</div>
       <div class="row"><span>Speed in</span>${seg('units', [['kmh', 'km/h'], ['mph', 'mph']], S.units)}</div>
       ${slider('fov', S.fov, 50, 80, 1, 'Field of view', v => v + '°')}
       <div class="row"><span>HUD</span>${seg('hud', ONOFF, S.hud ? '1' : '0')}</div>

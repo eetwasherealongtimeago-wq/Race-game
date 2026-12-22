@@ -122,7 +122,7 @@ export class Menus {
         <nav class="nav">${items.map(([k, l]) => `<button data-go="${k}">${l}</button>`).join('')}</nav>
         <div class="carline">${car ? `<small>Your car</small><b>${esc(CAR_BY_ID[car.id].name)}</b><span>${esc(CLASSES[CAR_BY_ID[car.id].cls])} · ${CAR_BY_ID[car.id].year}</span>` : `<small>No car yet</small><b>Visit the dealer to buy one for the career</b>`}</div>
         <div class="cr">${money(this.store.profile.credits)}</div>
-        <button class="credits-link" data-go="credits">Credits</button>
+        <div class="foot"><claude-share></claude-share><button class="credits-link" data-go="credits">Credits</button></div>
       </div>`;
     this.root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       const g = b.dataset.go;

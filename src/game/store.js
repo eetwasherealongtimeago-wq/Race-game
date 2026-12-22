@@ -5,7 +5,7 @@ import { DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 const SKEY = 'camber.settings.v1', PKEY = 'camber.profile.v1';
 
 export const DEFAULT_SETTINGS = {
-  units: 'kmh', quality: 'high', fov: 60, camera: 'chase', hud: true, codriver: 'voice',
+  units: 'kmh', quality: 'auto', fov: 60, camera: 'chase', hud: true, codriver: 'voice',
   volume: { master: 0.8, engine: 1, effects: 1, ambience: 0.7, codriver: 1 },
   assists: { abs: true, tcs: true, esc: true, autoGear: true, autoClutch: true, steerAssist: true },
   controls: { keys: DEFAULT_KEYS, pad: DEFAULT_PAD, padId: null, deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false },

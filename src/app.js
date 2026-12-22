@@ -52,10 +52,26 @@ export class App {
 
   get aspect() { return innerWidth / innerHeight; }
 
+  // 'auto' picks a preset from the device, then trims resolution if frames run slow
   applyQuality() {
-    this.quality = QUALITY[this.settings.quality] || QUALITY.high;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.pixel));
+    const q = this.settings.quality;
+    const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 4;
+    const preset = q === 'auto' ? (touch ? 'low' : cores <= 4 ? 'medium' : 'high') : q;
+    this.quality = QUALITY[preset] || QUALITY.high;
+    this.pixel = Math.min(devicePixelRatio, this.quality.pixel);
+    this.renderer.setPixelRatio(this.pixel);
     this.renderer.shadowMap.enabled = this.quality.env.shadows > 0;
+    this.slowT = 0;
+  }
+
+  adaptResolution(dt) {
+    if (this.settings.quality !== 'auto' || !this.test.render) return;
+    this.slowT = this.fps < 40 ? (this.slowT || 0) + dt : Math.max(0, (this.slowT || 0) - dt * 2);
+    if (this.slowT > 4 && this.pixel > 1) {
+      this.pixel = Math.max(1, this.pixel - 0.25);
+      this.renderer.setPixelRatio(this.pixel); this.resize();
+      this.slowT = 0;
+    }
   }
 
   resize() {
@@ -169,6 +185,7 @@ export class App {
       s.loc.world.update(s.camera.position);
       this.audio?.update(dt, s, this.replay);
       if (this.test.render) this.renderer.render(s.scene, s.camera);
+      if (!s.paused && s.phase === 'running') this.adaptResolution(dt);
     } else if (this.state === 'menu') {
       this.menuFrame?.(dt);
     }
