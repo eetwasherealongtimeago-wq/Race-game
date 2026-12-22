@@ -2,11 +2,13 @@
 // tapping the logo five times. CHEATS give large ones and have their own screen, reached from a
 // free drive on the circuit at night in fog: stop on the start line facing the wrong way and
 // look back five times (CodeSpot). That screen takes one cheat per visit.
-// Every code and cheat works once a day. `run` returns null when it would change nothing: it is
+// OWNER codes work only for the person the page belongs to, which the page asks Claude about
+// (store.owner), as often as they like, on the codes screen.
+// Every other code and cheat works once a day. `run` returns null when it would change nothing: it is
 // then not used up, and `none` says why.
 import { CARS, CAR_BY_ID } from '../data/cars.js';
 import { carRecord } from './store.js';
-import { partsFor, ownsPart, addPart } from '../data/upgrades.js';
+import { partsFor, ownsPart, addPart, partLock, LEVELS } from '../data/upgrades.js';
 
 const cr = n => `Cr ${n.toLocaleString('en-GB')}`;
 const morePrize = (p, n) => { p.codes.rounds = (p.codes.rounds || 0) + n; return `20% more prize money for your next ${p.codes.rounds} career rounds`; };
@@ -26,10 +28,24 @@ export const CHEATS = {
   DOUBLEUP: { text: 'Double prize money for ten career rounds', run(p) { p.codes.double = (p.codes.double || 0) + 10; return `Double prize money for your next ${p.codes.double} career rounds`; } },
   RESTOCK: { text: 'Makes every normal code ready again', none: 'Every normal code is ready already', run(p) { const L = Object.keys(CODES).filter(k => codeWait(p, k)); if (!L.length) return null; for (const k of L) delete p.codes.last[k]; return 'Every normal code is ready again'; } },
 };
-function everyPart(p) {
-  const rec = p.cars.find(c => c.uid === p.current) || p.cars[0], car = rec && CAR_BY_ID[rec.id];
-  let n = 0;
+const count = (n, one, many) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+export const OWNER = {
+  FULLBANK: { text: 'Cr 10,000,000', run(p) { p.credits += 1e7; return 'Cr 10,000,000 added'; } },
+  WHOLEGARAGE: { text: 'Every car you do not own yet', none: 'You own every car already', run(p) {
+    const L = CARS.filter(c => !p.cars.some(o => o.id === c.id)); if (!L.length) return null;
+    for (const c of L) p.cars.push(carRecord(c.id)); p.current ||= p.cars[0].uid;
+    return `${count(L.length, 'car', 'cars')} added to your garage`; } },
+  EVERYBOLT: { text: 'Every upgrade part for every car you own', none: p => (p.cars.length ? 'All your cars have every part already' : 'You need a car first'), run(p) { const n = p.cars.reduce((a, rec) => a + allParts(rec), 0); return n ? `${count(n, 'part', 'parts')} added. Fit them free in Upgrades` : null; } },
+  TOPLEVEL: { text: 'Every car you own at the highest car level', none: p => (p.cars.length ? 'All your cars are at the highest level already' : 'You need a car first'), run(p) { const L = p.cars.filter(c => (c.xp || 0) < LEVELS.at(-1)); for (const c of L) c.xp = LEVELS.at(-1); return L.length ? `${count(L.length, 'car', 'cars')} raised to level ${LEVELS.length}` : null; } },
+  NOWAIT: { text: 'Every code and cheat ready to use again', none: 'Every code and cheat is ready already', run(p) { const L = Object.keys({ ...CODES, ...CHEATS }).filter(k => codeWait(p, k)); for (const k of L) delete p.codes.last[k]; return L.length ? `${count(L.length, 'code is', 'codes are')} ready again` : null; } },
+};
+function allParts(rec) {
+  const car = CAR_BY_ID[rec.id]; let n = 0;
   if (car) for (const q of partsFor(car, rec.upgrades)) for (const o of q.options) if (!ownsPart(rec, q.key, o.level)) { addPart(rec, q.key, o.level); n++; }
+  return n;
+}
+function everyPart(p) {
+  const rec = p.cars.find(c => c.uid === p.current) || p.cars[0], car = rec && CAR_BY_ID[rec.id], n = rec ? allParts(rec) : 0;
   return n ? `Every part for the ${car.name} is yours. Fit them free in Upgrades` : null;
 }
 
@@ -67,7 +83,7 @@ function newCar(p, rnd) {
 function freePart(p, rnd) {
   const rec = p.cars.find(c => c.uid === p.current) || p.cars[0], car = rec && CAR_BY_ID[rec.id];
   if (!car) return null;
-  const all = partsFor(car, rec.upgrades).filter(x => x.ok).flatMap(x => x.options.filter(o => o.price <= 4000 && !ownsPart(rec, x.key, o.level)).map(o => ({ x, o })));
+  const all = partsFor(car, rec.upgrades).filter(x => x.ok).flatMap(x => x.options.filter(o => o.price <= 4000 && !ownsPart(rec, x.key, o.level) && !partLock(rec, x, o).startsWith('After')).map(o => ({ x, o })));
   const good = all.filter(c => c.o.price >= 1000), list = good.length ? good : all; // small parts only when nothing else is left
   if (!list.length) return null;
   const { x, o } = list[Math.floor(rnd() * list.length)];
@@ -83,14 +99,14 @@ export const waitText = ms => { const h = Math.ceil(ms / 3600e3); return h > 1 ?
 
 // returns { ok, text }; `cheats` is true on the cheat screen, which takes only cheats
 export function enterCode(store, raw, cheats = false) {
-  const key = cleanCode(raw), set = cheats ? CHEATS : CODES, code = Object.hasOwn(set, key) ? set[key] : null;
+  const key = cleanCode(raw), mine = !cheats && store.owner && Object.hasOwn(OWNER, key), set = mine ? OWNER : cheats ? CHEATS : CODES, code = Object.hasOwn(set, key) ? set[key] : null;
   if (!code) return { ok: false, text: !key ? 'Enter a code' : cheats && Object.hasOwn(CODES, key) ? 'That is a normal code. Tap the logo on the main menu five times to use it' : 'Code not recognised' };
-  const p = store.profile, wait = codeWait(p, key);
+  const p = store.profile, wait = mine ? 0 : codeWait(p, key);
   if (wait) return { ok: false, text: `Already used. Available again ${waitText(wait)}` };
   if (code.wheel) return { ok: true, wheel: true, text: 'Bigger slices come up more often.' }; // counts as used once it is spun
   const text = code.run(p);
   if (text === null) return { ok: false, text: typeof code.none === 'function' ? code.none(p) : code.none };
-  markUsed(p, key);
+  if (!mine) markUsed(p, key);
   store.save();
   return { ok: true, text };
 }

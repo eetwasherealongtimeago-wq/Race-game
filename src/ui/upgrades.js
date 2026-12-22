@@ -1,7 +1,7 @@
 // Upgrades tab of the garage: parts by section on the left, the effect of the selected
 // part on the right. Owned parts can be swapped freely; new ones are bought and fitted.
 import { rideOf } from '../data/cars.js';
-import { SECTIONS, upgradedCar, partsFor, strengthOf, ownsPart, addPart, fitPart } from '../data/upgrades.js';
+import { SECTIONS, upgradedCar, partsFor, strengthOf, ownsPart, addPart, fitPart, carLevel, partLock } from '../data/upgrades.js';
 import { partCost } from '../game/codes.js';
 import { esc, money, carStats } from './dom.js';
 
@@ -89,13 +89,16 @@ export function upgradesTab(M, p, car, def, body, side) {
   const draw = focus => {
     const parts = list(), n = strengthOf(def.id, p.sec);
     const secs = Object.entries(SECTIONS).filter(([k]) => parts.some(q => q.sec === k));
+    const lv = carLevel(car);
     body.innerHTML = `
+      <div class="level"><b>Car level ${lv.level}</b><span>${lv.to === null ? 'Every stage is open' : `${lv.left} ${lv.left === 1 ? 'point' : 'points'} to level ${lv.level + 1}`}</span><i role="progressbar" aria-label="Progress to the next car level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(lv.k * 100)}"><u style="width:${(lv.k * 100).toFixed(1)}%"></u></i>${lv.to === null ? '' : '<p>One point for each kilometre in this car, and more for finishing events. Higher levels open later stages.</p>'}</div>
       <div class="seg secs" data-secs role="radiogroup" aria-label="Section">${secs.map(([k, l]) => `<button role="radio" aria-checked="${k === p.sec}" class="${k === p.sec ? 'on' : ''}" data-sec="${k}">${l}${meter(strengthOf(def.id, k))}</button>`).join('')}</div>
       <p class="note strength">This car gains ${WORDS[n]} from ${ABOUT[p.sec]}.</p>
       ${parts.filter(q => q.sec === p.sec).map(q => {
         const fit = car.upgrades[q.key] || 0, sel = p.sel?.key === q.key ? p.sel.level : -1;
-        const opt = (level, name, small) => `<button class="opt${fit === level ? ' on' : ''}${sel === level ? ' sel' : ''}" data-key="${q.key}" data-level="${level}" ${!q.ok && level ? 'disabled' : ''}><b>${esc(name)}</b><span>${small}</span></button>`;
-        return `<section class="part-set"><h4>${esc(q.name)}</h4><p>${esc(q.ok ? q.note : q.needText)}</p><div class="opts">${opt(0, 'Standard', fit ? 'Owned' : 'Fitted')}${q.options.map(o => opt(o.level, o.name, fit === o.level ? 'Fitted' : ownsPart(car, q.key, o.level) ? 'Owned' : money(partCost(prof, o.price)))).join('')}</div></section>`;
+        let lock = '';
+        const opt = (level, name, small, shut) => `<button class="opt${fit === level ? ' on' : ''}${sel === level ? ' sel' : ''}${shut ? ' shut' : ''}" data-key="${q.key}" data-level="${level}" ${!q.ok && level ? 'disabled' : ''}><b>${esc(name)}</b><span>${small}</span></button>`;
+        return `<section class="part-set"><h4>${esc(q.name)}</h4><p>${esc(q.ok ? q.note : q.needText)}</p><div class="opts">${opt(0, 'Standard', fit ? 'Owned' : 'Fitted')}${q.options.map(o => opt(o.level, o.name, fit === o.level ? 'Fitted' : ownsPart(car, q.key, o.level) ? 'Owned' : (lock = q.ok && partLock(car, q, o)) ? lock : money(partCost(prof, o.price)), !!lock && !ownsPart(car, q.key, o.level))).join('')}</div></section>`;
       }).join('')}`;
     panel();
     if (focus) body.querySelector(focus)?.focus({ preventScroll: true });
@@ -112,12 +115,13 @@ export function upgradesTab(M, p, car, def, body, side) {
     const now = carStats(def.id, car.upgrades), stock = carStats(def.id);
     const q = p.sel && list().find(x => x.key === p.sel.key), o = q?.options[p.sel.level - 1];
     if (o) {
-      const next = carStats(def.id, { ...car.upgrades, [q.key]: o.level }), cost = partCost(prof, o.price), short = cost - prof.credits;
+      const next = carStats(def.id, { ...car.upgrades, [q.key]: o.level }), cost = partCost(prof, o.price), short = cost - prof.credits, lock = partLock(car, q, o);
       side.innerHTML = `<h3>${esc(q.name)}: ${esc(o.name)}</h3><dl>${rows(now, next)}</dl>${chart(now, next, 'Now', 'With this part')}
-        <button class="btn" data-act="buypart" ${short > 0 ? 'disabled' : ''}>${short > 0 ? `${money(short)} short` : `Buy and fit: ${money(cost)}`}</button>`;
+        ${lock ? `<p class="note">${money(cost)}. ${lock.startsWith('After') ? `Buy ${esc(q.options[o.after - 1].name.toLowerCase())} first.` : `Opens at car level ${o.need}. This car is at level ${carLevel(car).level}.`}</p>` : ''}
+        <button class="btn" data-act="buypart" ${lock || short > 0 ? 'disabled' : ''}>${lock ? 'Not open yet' : short > 0 ? `${money(short)} short` : `Buy and fit: ${money(cost)}`}</button>`;
       wireChart(side.querySelector('.pchart'), now, next);
       side.querySelector('[data-act=buypart]').addEventListener('click', () => {
-        if (prof.credits < cost) return;
+        if (lock || prof.credits < cost) return;
         prof.credits -= cost; if (prof.codes) prof.codes.partOff = 0;
         addPart(car, q.key, o.level); fitPart(car, q.key, o.level);
         const at = p.sel; p.sel = null; save(); M.app.audio?.ui('ok');

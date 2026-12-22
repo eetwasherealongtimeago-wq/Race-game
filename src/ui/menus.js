@@ -168,7 +168,7 @@ export class Menus {
       laps: L.laps || 3, opponents: L.opponents ?? 7, grid: L.grid || 'middle', opponentCars: L.opponentCars || 'class',
       build: L.build || 'own', opponentTuning: L.opponentTuning || 'match',
     });
-    if (p.mode === 'trial') st.location = 'circuit';
+    if (!LOCATIONS[st.location] || (p.mode === 'trial' && LOCATIONS[st.location].kind !== 'circuit')) st.location = 'circuit';
     const loc = LOCATIONS[st.location];
     if (!loc.layouts.some(l => l.id === st.layout)) st.layout = loc.layouts[0].id;
     const kind = p.mode === 'quick' ? (loc.kind === 'rally' ? 'rally' : 'race') : p.mode;
@@ -189,7 +189,7 @@ export class Menus {
     const title = p.mode === 'quick' ? 'Quick race' : MODE_NAMES[p.mode];
     const main = this.frame(title, `
       <div class="panel scroll">
-        ${p.mode === 'trial' ? '' : `<section><h2>Location</h2>${seg('location', Object.values(LOCATIONS).map(l => [l.id, l.name]), st.location)}</section>`}
+        <section><h2>Location</h2>${[['circuit', 'Circuits'], ['rally', 'Rally stages']].filter(([k]) => k === 'circuit' || p.mode !== 'trial').map(([k, name]) => `<div class="row"><span>${name}</span>${seg('location', Object.values(LOCATIONS).filter(l => l.kind === k).map(l => [l.id, l.name]), st.location)}</div>`).join('')}</section>
         <section><h2>${loc.kind === 'rally' ? 'Stage' : 'Layout'}</h2><div class="cards">${cards}</div></section>
         <section><h2>Car</h2><button class="carpick" data-act="car"><b>${esc(cs.name)}</b><span>${esc(cs.cls)} · ${cs.hp} hp · ${cs.mass} kg</span><em>Change</em></button>
           ${mine ? `<div class="row"><span>Version</span>${seg('build', [['own', 'From your garage'], ['stock', 'Showroom']], own ? 'own' : 'stock')}</div>` : ''}</section>
@@ -208,7 +208,7 @@ export class Menus {
     wire(main, (k, v) => {
       if (k === 'difficulty') { this.settings.difficulty = v; this.store.save(); return; }
       st[k] = typeof st[k] === 'number' ? +v : v;
-      if (k === 'location') { st.layout = null; this.render(); }
+      if (k === 'location') { st.layout = null; const y = main.querySelector('.panel').scrollTop; this.render(); this.root.querySelector('.panel').scrollTop = y; this.root.querySelector(`[data-seg=location] [data-v=${v}]`)?.focus({ preventScroll: true }); }
       if (k === 'build') { const y = main.querySelector('.panel').scrollTop; this.render(); this.root.querySelector('.panel').scrollTop = y; this.root.querySelector(`[data-seg=build] [data-v=${v}]`)?.focus({ preventScroll: true }); }
     });
     main.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => {
@@ -294,6 +294,7 @@ export class Menus {
 
   quit() {
     this.closeOverlay();
+    if (this.event && this.app.session && this.event.bank(this.app.session.player?.distance)) this.store.save();
     this.app.endSession();
     this.event = null;
     this.home0();
@@ -327,6 +328,7 @@ export class Menus {
       <div class="modal wide">
         <h2>${head}</h2>${sum.newRecord ? '<p class="rec">New personal record</p>' : ''}
         ${career}
+        ${sum.car ? `<p class="carxp">${sum.car.level > sum.car.before ? `<b>Car level ${sum.car.level}</b> New stages are open in Upgrades` : `Car level ${sum.car.level}${sum.car.to === null ? '' : ` · ${sum.car.left} ${sum.car.left === 1 ? 'point' : 'points'} to level ${sum.car.level + 1}`}`}<span>+${Math.max(1, Math.round(sum.car.points))}</span></p>` : ''}
         <div class="scroll tbl">${table}</div>
         <div class="stack row2">
           <button class="btn" data-act="next" autofocus>${more ? 'Service and next stage' : 'Continue'}</button>

@@ -22,7 +22,7 @@ export function carBrowser(M, p, o) {
       <div class="list scroll">${groups.map(([m, l]) => `<section data-m="${esc(m)}"><h3>${esc(m)}<span>${esc(COUNTRY[m] || '')}</span></h3>${l.map(c =>
         `<button class="li${o.dim?.(c) ? ' dim' : ''}" data-id="${c.id}"><b>${esc(modelName(c))}</b><span>${o.note(c)}</span></button>`).join('')}</section>`).join('') || '<p class="note">No cars match these filters.</p>'}</div>
     </div>
-    <aside class="spec"></aside>${o.go || ''}`, { offset: 0.3, cls: 'split cars' });
+    <aside class="spec"></aside>${o.go || ''}`, { offset: 0.36, zoom: 1.45, cls: 'split cars' });
   const spec = main.querySelector('.spec'), list = main.querySelector('.list'), makers = main.querySelector('.makers');
   let timer = 0;
   const show = (id, now) => {

@@ -60,6 +60,7 @@ export class Store {
     this.settings = loadSettings();
     this.profile = merge(newProfile(), read(PKEY) || {});
     this.remote = null;
+    this.owner = false; // true only when Claude says this page belongs to the person looking at it
     this._t = null;
   }
 
@@ -71,6 +72,7 @@ export class Store {
       const use = globalThis.claude?.use;
       if (!use) return;
       const [db, user] = await Promise.all([use('db'), use('user')]);
+      this.owner = (await user?.isOwner?.()) === true;
       if (!db || !user) return;
       const id = await user.id();
       if (!id) return;

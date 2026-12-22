@@ -72,6 +72,8 @@ export class Session {
     this.effects.quality = quality.particles ?? 1;
     this.camera = new THREE.PerspectiveCamera(60, app.aspect, 0.12, 9000);
     this.rig = new CameraRig(this.camera, track);
+    // a faint light over the instruments, used in first person after dark and in tunnels
+    this.dash = new THREE.PointLight(0xffd2a0, 0, 1.6, 1.4); scene.add(this.dash);
     // buildings and stands keep the orbiting cameras outside them
     this.rig.occluders = loc.world.group.children.filter(o => o.userData.tag === 'venue' && o.isMesh && !o.isInstancedMesh);
     this.rig.baseFov = app.settings.fov ?? 60;
@@ -319,7 +321,9 @@ export class Session {
   updateDetail(focus) {
     const cam = this.camera, zoom = Math.tan(cam.fov * Math.PI / 360) / 0.577; // 1 at 60 degrees
     const inside = this.rig.mode === 'cockpit', close = this.rig.mode === 'orbit';
-    const reach = this.quality.carDetail ?? 45;
+    const reach = this.quality.carDetail ?? 45, eye = inside && focus?.geo?.eye;
+    this.dash.intensity = eye ? 0.16 * Math.max(this.env.night, (this.env.cover || 0) * 0.6) : 0;
+    if (eye) { this.dash.position.set(eye.x, eye.y - 0.06, eye.z - 0.28).applyMatrix4(focus.view.root.matrixWorld); this.dash.updateMatrixWorld(); }
     for (const c of this.cars) {
       const v = c.view, d = v.root.position.distanceTo(cam.position) * zoom;
       if (c === focus && (inside || (close && d < 9))) v.setDetail(2);

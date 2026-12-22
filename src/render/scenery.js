@@ -414,15 +414,19 @@ const TOPS = [0xb8322a, 0x2b4f8a, 0xe8e4dc, 0x2f6b45, 0xd9a520, 0x26282c, 0x6d7a
 const LEGS = [0x2a3346, 0x22252a, 0x4a4a44, 0x6b5f4c, 0x334055, 0x1c1c1e];
 const lin = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 
+// Detail of the figure being built: 0 close up, 1 and 2 for people further and further away.
+let plain = 0;
+
 function limb(b, m, x0, y0, z0, x1, y1, z1, r0, r1, col) {
   const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz);
-  const g = new THREE.CylinderGeometry(r1, r0, len, 7, 1);
+  const g = new THREE.CylinderGeometry(r1, r0, len, plain ? 3 : 7, 1, !!plain);
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
   m.compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), q, new THREE.Vector3(1, 1, 1));
   b.add(g, m, col);
 }
 
-function personVariant(k, seated) {
+function personVariant(k, seated, detail = 0) {
+  plain = detail;
   const r = mulberry32(101 + k * 7919);
   const pick = a => a[Math.floor(r() * a.length)];
   const skin = lin(pick(SKIN)), hair = lin(pick(HAIR)), top = lin(pick(TOPS)), legs = lin(pick(LEGS)), shoe = lin(r() < 0.5 ? 0x1b1b1b : 0x5a4636);
@@ -430,66 +434,99 @@ function personVariant(k, seated) {
   const slim = 0.9 + r() * 0.2;
   // seated figures have their origin on the seat, feet down on the row in front
   const hip = seated ? 0.1 : 0.92, sh = hip + 0.56;
+  if (plain === 2) { // far away: a block of legs, a body and a head
+    m.makeTranslation(0, seated ? hip - 0.2 : hip / 2, seated ? -0.3 : 0); b.add(new THREE.BoxGeometry(0.32 * slim, seated ? 0.5 : hip, seated ? 0.4 : 0.17), m, legs);
+    m.compose(new THREE.Vector3(0, hip + 0.3, 0), new THREE.Quaternion(), new THREE.Vector3(1.15, 1, 0.75)); b.add(new THREE.CylinderGeometry(0.2 * slim, 0.17 * slim, 0.64, 4, 1), m, top);
+    m.makeTranslation(0, sh + 0.17, 0); b.add(new THREE.SphereGeometry(0.115, 4, 2), m, skin);
+    m.makeTranslation(0, sh + 0.24, 0.015); b.add(new THREE.ConeGeometry(0.125, 0.12, 4, 1, true), m, hair);
+    return b.build();
+  }
+  const box = (w, h, d, at, col) => { if (!plain) b.add(new THREE.BoxGeometry(w, h, d), at, col); };
+  const ball = (r, w, h, ...cut) => new THREE.SphereGeometry(r, plain ? 5 : w, plain ? 3 : h, ...cut);
   // legs
   for (const sx of [-1, 1]) {
     const x = sx * 0.1 * slim;
-    if (seated) { limb(b, m, x, hip, 0, x, hip, -0.42, 0.075, 0.065, legs); limb(b, m, x, hip, -0.42, x, hip - 0.5, -0.47, 0.062, 0.052, legs); m.makeTranslation(x, hip - 0.53, -0.53); b.add(new THREE.BoxGeometry(0.1, 0.08, 0.22), m, shoe); }
-    else { limb(b, m, x, hip, 0, x * 1.05, 0.08, 0.01, 0.08, 0.055, legs); m.makeTranslation(x * 1.05, 0.04, -0.05); b.add(new THREE.BoxGeometry(0.1, 0.08, 0.24), m, shoe); }
+    if (seated) { limb(b, m, x, hip, 0, x, hip, -0.42, 0.075, 0.065, legs); limb(b, m, x, hip, -0.42, x, hip - 0.5, -0.47, 0.062, 0.052, legs); m.makeTranslation(x, hip - 0.53, -0.53); box(0.1, 0.08, 0.22, m, shoe); }
+    else { limb(b, m, x, hip, 0, x * 1.05, 0.08, 0.01, 0.08, 0.055, legs); m.makeTranslation(x * 1.05, 0.04, -0.05); box(0.1, 0.08, 0.24, m, shoe); }
   }
   // torso: hips to shoulders, slightly tapered and flattened front to back
-  const t = new THREE.CylinderGeometry(0.2 * slim, 0.16 * slim, 0.58, 8, 1);
+  const t = new THREE.CylinderGeometry(0.2 * slim, 0.16 * slim, 0.58, plain ? 5 : 8, 1, !!plain);
   m.compose(new THREE.Vector3(0, hip + 0.29, 0), new THREE.Quaternion(), new THREE.Vector3(1, 1, 0.62)); b.add(t, m, top);
-  m.compose(new THREE.Vector3(0, sh, 0), new THREE.Quaternion(), new THREE.Vector3(1, 0.45, 0.62)); b.add(new THREE.SphereGeometry(0.2 * slim, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, top);
+  m.compose(new THREE.Vector3(0, sh, 0), new THREE.Quaternion(), new THREE.Vector3(1, 0.45, 0.62)); b.add(ball(0.2 * slim, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, top);
   // arms: down, folded, or one raised holding a camera
   const pose = seated ? (r() < 0.25 ? 2 : 0) : Math.floor(r() * 3);
   for (const sx of [-1, 1]) {
     const x = sx * 0.24 * slim;
     if (pose === 1) { limb(b, m, x, sh - 0.04, 0, x * 0.9, sh - 0.3, -0.06, 0.055, 0.05, top); limb(b, m, x * 0.9, sh - 0.3, -0.06, -x * 0.3, sh - 0.26, -0.14, 0.05, 0.045, top); }
-    else if (pose === 2 && sx > 0) { limb(b, m, x, sh - 0.04, 0, x * 0.9, sh + 0.12, -0.2, 0.055, 0.05, top); limb(b, m, x * 0.9, sh + 0.12, -0.2, x * 0.4, sh + 0.22, -0.3, 0.05, 0.045, skin); m.makeTranslation(x * 0.35, sh + 0.24, -0.33); b.add(new THREE.BoxGeometry(0.08, 0.13, 0.02), m, lin(0x18191b)); }
+    else if (pose === 2 && sx > 0) { limb(b, m, x, sh - 0.04, 0, x * 0.9, sh + 0.12, -0.2, 0.055, 0.05, top); limb(b, m, x * 0.9, sh + 0.12, -0.2, x * 0.4, sh + 0.22, -0.3, 0.05, 0.045, skin); m.makeTranslation(x * 0.35, sh + 0.24, -0.33); box(0.08, 0.13, 0.02, m, lin(0x18191b)); }
     else if (seated) { limb(b, m, x, sh - 0.04, 0, x * 1.05, sh - 0.3, -0.08, 0.055, 0.05, top); limb(b, m, x * 1.05, sh - 0.3, -0.08, x * 0.7, hip + 0.06, -0.3, 0.05, 0.045, skin); }
     else { limb(b, m, x, sh - 0.04, 0, x * 1.12, sh - 0.32, 0.02, 0.055, 0.05, top); limb(b, m, x * 1.12, sh - 0.32, 0.02, x * 1.15, sh - 0.6, -0.02, 0.05, 0.042, skin); }
   }
   // neck, head, hair or a cap
   limb(b, m, 0, sh, 0, 0, sh + 0.1, 0, 0.05, 0.05, skin);
   const hy = sh + 0.21;
-  m.compose(new THREE.Vector3(0, hy, 0), new THREE.Quaternion(), new THREE.Vector3(0.88, 1.06, 0.96)); b.add(new THREE.SphereGeometry(0.11, 10, 8), m, skin);
+  m.compose(new THREE.Vector3(0, hy, 0), new THREE.Quaternion(), new THREE.Vector3(0.88, 1.06, 0.96)); b.add(ball(0.11, 10, 8), m, skin);
   const hat = r();
   if (hat < 0.3) {
     const capC = lin(pick(TOPS));
-    m.makeTranslation(0, hy + 0.04, 0); b.add(new THREE.SphereGeometry(0.112, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, capC);
-    m.makeTranslation(0, hy + 0.045, -0.12); b.add(new THREE.BoxGeometry(0.16, 0.015, 0.1), m, capC);
+    m.makeTranslation(0, hy + 0.04, 0); b.add(ball(0.112, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, capC);
+    m.makeTranslation(0, hy + 0.045, -0.12); box(0.16, 0.015, 0.1, m, capC);
   } else {
-    m.compose(new THREE.Vector3(0, hy + 0.025, 0.012), new THREE.Quaternion(), new THREE.Vector3(0.92, hat > 0.8 ? 1.2 : 1, 1)); b.add(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), m, hair);
+    m.compose(new THREE.Vector3(0, hy + 0.025, 0.012), new THREE.Quaternion(), new THREE.Vector3(0.92, hat > 0.8 ? 1.2 : 1, 1)); b.add(ball(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), m, hair);
   }
   return b.build();
 }
 
 let _people = null;
 const VARIANTS = 10;
-export function personGeometries(seated = false) {
+function personGeometries(seated, detail) {
   _people ||= {};
-  return (_people[seated] ||= Array.from({ length: VARIANTS }, (_, k) => personVariant(k + (seated ? 50 : 0), seated)));
+  return (_people[seated + ':' + detail] ||= Array.from({ length: VARIANTS }, (_, k) => personVariant(k + (seated ? 50 : 0), seated, detail)));
 }
 
-// spots: [{ x, y, z, rot, h? }]
+// spots: [{ x, y, z, rot, h? }]. Each figure is drawn in one of three levels of detail by its
+// distance. Returns { update(cam, zoom) }.
+const PEOPLE_AT = [40, 110];
 export function buildCrowd(spots, group, seated = false) {
-  if (!spots.length) return;
-  const geos = personGeometries(seated);
+  if (!spots.length) return null;
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const by = geos.map(() => []);
-  spots.forEach((t, i) => by[(i * 7 + Math.floor(Math.abs(t.x) * 13) + Math.floor(Math.abs(t.z) * 3)) % geos.length].push(t));
+  const by = Array.from({ length: VARIANTS }, () => []);
+  spots.forEach((t, i) => by[(i * 7 + Math.floor(Math.abs(t.x) * 13) + Math.floor(Math.abs(t.z) * 3)) % VARIANTS].push(t));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-  by.forEach((list, k) => {
-    if (!list.length) return;
-    const im = new THREE.InstancedMesh(geos[k], mat, list.length);
+  const sets = by.map((list, k) => {
+    if (!list.length) return null;
+    const mats = new Float32Array(list.length * 16);
     list.forEach((t, i) => {
       const h = t.h || 1;
       q.setFromAxisAngle(up, t.rot + Math.PI); s.set(h, h, h); p.set(t.x, t.y, t.z);
-      im.setMatrixAt(i, m.compose(p, q, s));
+      m.compose(p, q, s).toArray(mats, i * 16);
     });
-    im.castShadow = !seated; im.receiveShadow = true; im.computeBoundingSphere();
-    group.add(im);
-  });
+    const levels = [0, 1, 2].map(d => {
+      const im = new THREE.InstancedMesh(personGeometries(seated, d)[k], mat, list.length);
+      im.count = 0; im.frustumCulled = false;
+      im.castShadow = !seated && d < 2; im.receiveShadow = d < 2;
+      group.add(im);
+      return im;
+    });
+    return { mats, n: list.length, levels };
+  }).filter(Boolean);
+  let lx = Infinity, lz = Infinity, lk = 1;
+  return {
+    update(cam, zoom = 1) {
+      if (Math.hypot(cam.x - lx, cam.z - lz) < 6 && Math.abs(zoom - lk) < 0.1 * lk) return;
+      lx = cam.x; lz = cam.z; lk = zoom;
+      const a2 = (PEOPLE_AT[0] / zoom) ** 2, b2 = (PEOPLE_AT[1] / zoom) ** 2;
+      for (const { mats, n, levels } of sets) {
+        const c = [0, 0, 0];
+        for (let i = 0; i < n; i++) {
+          const o = i * 16, dx = mats[o + 12] - cam.x, dz = mats[o + 14] - cam.z, d2 = dx * dx + dz * dz, l = d2 < a2 ? 0 : d2 < b2 ? 1 : 2;
+          const to = levels[l].instanceMatrix.array, at = c[l]++ * 16;
+          for (let k = 0; k < 16; k++) to[at + k] = mats[o + k];
+        }
+        levels.forEach((im, l) => { im.count = c[l]; im.instanceMatrix.needsUpdate = true; });
+      }
+    },
+  };
 }
 
 // rally spectators: groups on the inside of hairpins and slow corners, well back from the road

@@ -1,6 +1,6 @@
 // The codes screen (five taps on the logo) and the cheat screen, which takes one cheat per visit.
 // Codes used before are listed with their effect.
-import { CODES, CHEATS, enterCode, spinWheel, carOdds, codeWait, waitText } from '../game/codes.js';
+import { CODES, CHEATS, OWNER, enterCode, spinWheel, carOdds, codeWait, waitText } from '../game/codes.js';
 import { wheelSvg, turnWheel, oddsList } from './wheel.js';
 import { esc } from './dom.js';
 
@@ -20,7 +20,12 @@ export function codesScreen(M, p, cheats = false) {
       <p class="codemsg${p.ok === false ? ' bad' : ''}" role="status">${esc(p.msg || (cheats ? 'One cheat per visit. Each one works once a day.' : 'Each code works once a day.'))}</p>
       ${p.done ? '<button class="btn" data-act="home" autofocus>Done</button>' : ''}
       ${used.length ? `<section><h2>${cheats ? 'Cheats' : 'Codes'} you know</h2><dl class="codes">${used.map(k => { const w = codeWait(prof, k); return `<dt><b>${k}</b><span>${esc(set[k].text)}</span></dt><dd>${w ? `Available ${waitText(w)}` : 'Ready'}</dd>`; }).join('')}</dl></section>` : ''}
+      ${!cheats && M.store.owner ? `<section><h2>Owner codes</h2><p class="note">Only you see these. They work as often as you like.</p><div class="ownercodes">${Object.entries(OWNER).map(([k, c]) => `<button data-owner="${k}"><b>${k}</b><span>${esc(c.text)}</span></button>`).join('')}</div></section>` : ''}
     </div>`, { offset: 0.22 });
+  main.querySelectorAll('[data-owner]').forEach(b => b.addEventListener('click', () => {
+    const r = enterCode(M.store, b.dataset.owner); p.ok = r.ok; p.msg = r.text; M.app.audio?.ui(r.ok ? 'ok' : 'move'); M.render();
+    M.root.querySelector(`[data-owner=${b.dataset.owner}]`)?.focus();
+  }));
   main.querySelector('form')?.addEventListener('submit', e => {
     e.preventDefault();
     const r = enterCode(M.store, e.target.code.value, cheats);

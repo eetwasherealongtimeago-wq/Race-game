@@ -82,7 +82,7 @@ export function garageScreens(M) {
         ${prof.cars.length > 3 && !p.choose ? `<button class="carpick" data-act="choose"><b>${esc(def.name)}</b><span>${esc(CLASSES[def.cls])}${car.uid === prof.current ? ' · current' : ''}</span><em>Change</em></button>` : `<div class="list">${prof.cars.map(c => `<button class="li${c.uid === car.uid ? ' on' : ''}" data-uid="${c.uid}"><b>${esc(CAR_BY_ID[c.id].name)}</b><span>${esc(CLASSES[CAR_BY_ID[c.id].cls])}${c.uid === prof.current ? ' · current' : ''}</span></button>`).join('')}</div>`}
         ${seg('tab', [['specs', 'Car'], ['upgrades', 'Upgrades'], ['setup', 'Setup'], ['paint', 'Paint']], tab)}
         <div class="tabbody">${body}</div>
-      </div>${tab === 'upgrades' ? '<aside class="spec"></aside>' : ''}`, tab === 'upgrades' ? { offset: 0.36, cls: 'split upg' } : { offset: 0.22 });
+      </div>${tab === 'upgrades' ? '<aside class="spec"></aside>' : ''}`, tab === 'upgrades' ? { offset: 0.38, zoom: 1.4, cls: 'split upg' } : { offset: 0.22 });
     if (tab === 'upgrades') upgradesTab(M, p, car, def, main.querySelector('.tabbody'), main.querySelector('.spec'));
     main.querySelectorAll('[data-uid]').forEach(b => b.addEventListener('click', () => { p.uid = b.dataset.uid; p.sel = null; p.choose = false; M.render(); }));
     main.querySelector('[data-act=choose]')?.addEventListener('click', () => { p.choose = true; M.render(); M.root.querySelector('.list .on')?.focus(); });

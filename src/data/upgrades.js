@@ -127,14 +127,37 @@ export const PART_KEYS = Object.keys(PARTS);
 const val = (x, c) => (typeof x === 'function' ? x(c) : x);
 const roundPrice = n => { const s = n < 2000 ? 50 : n < 20000 ? 100 : 500; return Math.max(100, Math.round(n / s) * s); };
 
+// Parts are bought in stages: each builds on the one before it (`after`), and the later ones
+// open as the car gains levels (`need`). Of the parts that are a choice of kinds, only the
+// bigger version of a kind builds on the smaller one.
+const AFTER = { susp: { 2: 1 }, forced: { 3: 2 } };
+const needLevel = (i, base) => (i === 0 ? (base < 3000 ? 1 : base < 6000 ? 2 : 3) : i === 1 ? (base < 2000 ? 2 : base < 4500 ? 3 : 4) : base < 4000 ? 4 : base < 7000 ? 5 : 6);
+
+// A car earns points by being driven: one per kilometre, and more for finishing events well.
+export const LEVELS = [0, 12, 30, 55, 90, 135]; // points at which levels 1 to 6 begin
+export const drivePoints = (metres, pos = 0) => metres / 1000 + (pos ? 4 + ([0, 8, 5, 3][pos] || 0) : 0);
+export function carLevel(rec) {
+  const xp = rec?.xp || 0; let level = 1;
+  while (level < LEVELS.length && xp >= LEVELS[level]) level++;
+  const from = LEVELS[level - 1], to = LEVELS[level] ?? null;
+  return { level, xp, to, left: to === null ? 0 : Math.max(1, Math.ceil(to - xp)), k: to === null ? 1 : (xp - from) / (to - from) };
+}
+// what stands between a car and a part: '' when it can be bought, else the reason
+export function partLock(rec, part, o) {
+  const own = rec.parts?.[part.key] || [];
+  if (own.includes(o.level)) return '';
+  if (o.after && !own.some(l => l === o.after || (part.kind !== 'choice' && l > o.after))) return `After ${part.options[o.after - 1].name.toLowerCase()}`;
+  return carLevel(rec).level < o.need ? `Car level ${o.need}` : '';
+}
+
 // parts on offer for a car, with prices; `fitted` decides which ones can be used now
 export function partsFor(car, fitted = {}) {
   const k = (car.price / 50000) ** 0.45;
   return PART_KEYS.filter(key => !PARTS[key].when || PARTS[key].when(car)).map(key => {
     const P = PARTS[key];
     const ok = !P.needs || P.needs(car, fitted);
-    return { key, sec: P.sec, name: P.name, note: val(P.note, car), ok, needText: ok ? '' : P.needText,
-      options: val(P.opts, car).map(([name, base], i) => ({ level: i + 1, name, price: roundPrice(base * k) })) };
+    return { key, kind: P.kind, sec: P.sec, name: P.name, note: val(P.note, car), ok, needText: ok ? '' : P.needText,
+      options: val(P.opts, car).map(([name, base], i) => ({ level: i + 1, name, price: roundPrice(base * k), need: needLevel(i, base), after: P.kind === 'choice' ? (AFTER[key]?.[i + 1] || 0) : i })) };
   });
 }
 export const partPrice = (car, key, level) => partsFor(car).find(p => p.key === key)?.options[level - 1]?.price ?? 0;

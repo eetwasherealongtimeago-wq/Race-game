@@ -5,7 +5,7 @@ import { LOCATIONS } from '../world/tracks.js';
 import { DRIVERS } from '../ai/driver.js';
 import { CAR_BY_ID, gridPaints } from '../data/cars.js';
 import { CHAMP_BY_ID, POINTS, championshipField } from '../data/career.js';
-import { upgradedCar, ratingOf, rivalUpgrades } from '../data/upgrades.js';
+import { upgradedCar, ratingOf, rivalUpgrades, carLevel, drivePoints } from '../data/upgrades.js';
 import { mulberry32 } from '../world/noise.js';
 import { DIFFICULTY } from './store.js';
 
@@ -105,6 +105,16 @@ export class EventRunner {
     return false;
   }
 
+  // Credits the player's own car with the driving done in a session, once per session.
+  bank(metres, pos = 0) {
+    const s = this.app.session, rec = this.store.car(this.def.player.uid);
+    if (!rec || !s || s.banked) return null;
+    s.banked = true;
+    const before = carLevel(rec).level, points = drivePoints(metres || 0, pos);
+    rec.odometer = (rec.odometer || 0) + (metres || 0); rec.xp = (rec.xp || 0) + points;
+    return { points, before, ...carLevel(rec) };
+  }
+
   // Called when a session completes. Returns a summary for the results screen.
   complete(res) {
     const d = this.def, p = this.store.profile, st = p.stats;
@@ -145,6 +155,7 @@ export class EventRunner {
       }
     }
     if (this.done && d.champId) Object.assign(out, this.careerRound(out));
+    out.car = this.bank(res.distance, this.done && (d.kind === 'race' || d.kind === 'rally') ? out.pos : 0);
     this.store.save();
     return out;
   }
@@ -210,7 +221,7 @@ export function careerEvent(app, champId, carUid) {
   const def = {
     kind: champ.kind === 'rally' ? 'rally' : 'race', champId, round, location: R.location,
     layouts: R.stages || [R.layout], laps: R.laps, time: R.time, weather: R.weather, grid: 'back',
-    player: { carId: car.id, tune: car.tune, upgrades: car.upgrades, paint: car.paint, livery: car.livery, name: 'You', number: 1 },
+    player: { uid: car.uid, carId: car.id, tune: car.tune, upgrades: car.upgrades, paint: car.paint, livery: car.livery, name: 'You', number: 1 },
     seed: round * 131 + champ.id.length,
   };
   if (def.kind === 'race' && app.store.profile.codes.pole) { def.grid = 'front'; def.pole = true; }
@@ -222,12 +233,19 @@ export function careerEvent(app, champId, carUid) {
 // the player's own example of a car: the current one first
 export const ownCar = (store, id) => (store.currentCar?.id === id ? store.currentCar : store.profile.cars.find(c => c.id === id) || null);
 
+// cars of the same class that are close enough in pace for a race, topped up with the nearest others
+export function evenPool(carId) {
+  const me = CAR_BY_ID[carId], r = ratingOf(me), gap = c => Math.abs(Math.log(ratingOf(c) / r)), all = Object.values(CAR_BY_ID).sort((a, b) => gap(a) - gap(b));
+  const same = all.filter(c => c.cls === me.cls && gap(c) < 0.3), kin = all.filter(c => !same.includes(c) && c.cls !== 'utility' && gap(c) < 0.3 && (c.cls === 'rally' || c.cls === 'offroad') === (me.cls === 'rally' || me.cls === 'offroad'));
+  return [...same.slice(0, 8), ...kin.slice(0, Math.max(0, 4 - same.length))].map(c => c.id);
+}
+
 // quick events from the setup screen; build 'own' uses the player's car as it stands in the garage
 export function quickEvent(app, o) {
   const own = o.build === 'own' ? ownCar(app.store, o.carId) : null;
   const def = { kind: o.kind, location: o.location, layouts: [o.layout], laps: o.laps, time: o.time, weather: o.weather, grid: o.grid,
-    player: { carId: o.carId, name: 'You', paint: o.paint, ...(own ? { tune: own.tune, upgrades: own.upgrades, paint: own.paint, livery: own.livery } : {}) }, seed: Date.now() & 0xffff };
-  const pool = o.opponentCars === 'same' ? [o.carId] : CAR_BY_ID[o.carId] ? Object.values(CAR_BY_ID).filter(c => c.cls === CAR_BY_ID[o.carId].cls).map(c => c.id) : [o.carId];
+    player: { carId: o.carId, name: 'You', paint: o.paint, ...(own ? { uid: own.uid, tune: own.tune, upgrades: own.upgrades, paint: own.paint, livery: own.livery } : {}) }, seed: Date.now() & 0xffff };
+  const pool = o.opponentCars === 'same' ? [o.carId] : evenPool(o.carId);
   const drivers = DRIVERS.slice().sort(() => Math.random() - 0.5);
   if (o.kind === 'race') {
     const ids = drivers.slice(0, o.opponents).map((p, i) => pool[i % pool.length]);

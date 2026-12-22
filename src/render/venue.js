@@ -151,11 +151,8 @@ export function buildCircuitVenue(track, group, obstacles) {
     const c = new THREE.Vector3(0, 0, Z(dF + 5)).applyMatrix4(m);
     rects.push([c.x - L / 2 - 20, c.z - 25, c.x + L / 2 + 20, c.z + 25]);
   }
-  buildSeated(crowd, group);
-  return rects;
+  return { rects, crowd: buildCrowd(crowd, group, true) };
 }
-
-function buildSeated(spots, group) { buildCrowd(spots, group, true); }
 
 // ------------------------------------------------------------------ start lights
 export class StartLights {

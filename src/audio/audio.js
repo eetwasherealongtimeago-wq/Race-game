@@ -278,8 +278,13 @@ export class GameAudio {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
     this.master.connect(comp).connect(ctx.destination);
+    // echo of a tunnel: a dense reverb of its own making, opened while the listener is inside
+    const secs = 2.1, ir = ctx.createBuffer(2, ctx.sampleRate * secs, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let k = 0; k < d.length; k++) { const t = k / ctx.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * (0.55 - 0.4 * t / secs); d[k] = lp * Math.exp(-t * 3.1) * (t < 0.012 ? t / 0.012 : 1); } }
+    this.echo = ctx.createGain(); this.echo.gain.value = 0;
+    const conv = ctx.createConvolver(); conv.buffer = ir; this.echo.connect(conv).connect(comp);
     this.bus = {};
-    for (const k of ['engine', 'fx', 'amb', 'ui']) { this.bus[k] = ctx.createGain(); this.bus[k].connect(this.master); }
+    for (const k of ['engine', 'fx', 'amb', 'ui']) { this.bus[k] = ctx.createGain(); this.bus[k].connect(this.master); if (k === 'engine' || k === 'fx') this.bus[k].connect(this.echo); }
     this.white = noiseBuffer(ctx, 3); this.brown = noiseBuffer(ctx, 4, 'brown');
     this.stones = crackleBuffer(ctx, 2, 260, 6);
     this.drops = crackleBuffer(ctx, 3, 900, 3);
@@ -413,7 +418,7 @@ export class GameAudio {
     if (!this.built) return;
     session.cars.forEach((c, i) => { c.index = i; });
     this.voices = session.cars.map((c, i) => new CarVoice(this, c, i === 0));
-    this.crowdAt = session.track.kind === 'circuit' ? session.track.pointAt(0, -30, {}) : null;
+    this.crowdAt = session.track.venue ? session.track.pointAt(0, -30, {}) : null;
     this._camLast = null;
     this.paused = false;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -518,12 +523,14 @@ export class GameAudio {
       crowd = 0.18 / (1 + dd / 120) * (1 - night * 0.6);
       if (this._swell) { const k = (t - this._swell.t0) / this._swell.dur; if (k > 1) this._swell = null; else crowd += this._swell.gain * Math.sin(Math.PI * Math.min(1, k * 1.5)) * 0.6 / (1 + dd / 200); }
     }
-    const A = this.amb, inside = inCar ? 0.45 : 1;
+    const cover = session.loc?.world?.cover || 0;
+    this.echo.gain.setTargetAtTime(cover * 0.5 * (this.settings.volume.master ?? 1) * (inCar ? 0.6 : 1), t, 0.12);
+    const A = this.amb, inside = (inCar ? 0.45 : 1) * (1 - cover);
     A.crowd.gain.setTargetAtTime(crowd * inside, t, 0.3);
     A.wind.gain.setTargetAtTime((0.05 + windy * 0.12) * inside, t, 0.5);
     A.trees.gain.setTargetAtTime(isRally ? (0.02 + windy * 0.05) * inside : 0.008, t, 0.5);
-    A.rain.gain.setTargetAtTime(rain * (inCar ? 0.08 : 0.22), t, 0.5);
-    A.roof.gain.setTargetAtTime(inCar ? rain * 0.5 : 0, t, 0.3);
+    A.rain.gain.setTargetAtTime(rain * (inCar ? 0.08 : 0.22) * (1 - cover), t, 0.5);
+    A.roof.gain.setTargetAtTime(inCar ? rain * 0.5 * (1 - cover) : 0, t, 0.3);
     // birds by day, crickets at night, off the circuit's crowd
     this.birdT -= dt; this.cricketT -= dt;
     if (this.birdT < 0) { this.birdT = 1.5 + Math.random() * (isRally ? 5 : 12); if (night < 0.4 && rain < 0.3) this.chirp(Math.random() * 2 - 1, (isRally ? 0.05 : 0.025) * inside); }

@@ -125,12 +125,12 @@ export async function buildWorld(track, { line = null, quality = {}, onProgress 
   buildBarriers(track, look, group, obstacles);
   tag('barriers');
   prog(0.68, 'buildings'); await tick();
-  let rects = [];
-  if (track.venue) rects = buildCircuitVenue(track, group, obstacles);
+  let rects = [], crowd = null;
+  if (track.venue) ({ rects, crowd } = buildCircuitVenue(track, group, obstacles));
   else if (track.kind === 'rally') {
     rects = buildVillage(track, group, obstacles);
     buildPoles(track, group, obstacles);
-    if (!tarmac) buildCrowd(rallySpectators(track, obstacles), group);
+    if (!tarmac) crowd = buildCrowd(rallySpectators(track, obstacles), group);
   }
   tag('venue');
   if (track.look === 'city') {
@@ -161,8 +161,9 @@ export async function buildWorld(track, { line = null, quality = {}, onProgress 
     group,
     obstacles: new ObstacleSet(obstacles),
     stats: { trees: trees.length, obstacles: obstacles.length, tris },
-    update(cam, dark = 0) {
-      treeSet.update(cam);
+    // zoom: how much closer the lens brings things than a 60 degree view
+    update(cam, dark = 0, zoom = 1) {
+      treeSet.update(cam); crowd?.update(cam, zoom);
       this.cover = road ? road.cover(cam.x, cam.y, cam.z) : 0; // 1 inside a tunnel
       road?.tick(performance.now() / 1000);
       if (Math.abs(dark - (this.dark ?? -1)) > 0.01) { this.dark = dark; night.forEach(f => f(dark)); }

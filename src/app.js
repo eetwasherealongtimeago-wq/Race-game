@@ -225,7 +225,7 @@ export class App {
           this.hud.update(dt, notes);
         }
       }
-      s.loc.world.update(s.camera.position, s.env.night);
+      s.loc.world.update(s.camera.position, s.env.night, 0.577 / Math.tan(s.camera.fov * Math.PI / 360));
       s.env.coverTo = s.loc.world.cover;
       this.audio?.update(dt, s, this.replay);
       if (this.test.render) this.renderer.render(s.scene, s.camera);
