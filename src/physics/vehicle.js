@@ -84,7 +84,7 @@ export class Vehicle {
       w.k = mc * (2 * Math.PI * f) ** 2;
       const z = w.front ? s.dampF : s.dampR;
       const cc = 2 * Math.sqrt(w.k * mc);
-      w.cBump = cc * z * 0.7; w.cReb = cc * z * 1.3;
+      w.cBump = cc * z * 0.7; w.cReb = cc * z * 1.3 * (s.rebound ?? 1);
       w.F0 = mc * G;
       w.load0 = w.F0;
       w.bump = s.bump ?? 0.09; w.droop = s.droop ?? 0.11;
@@ -363,7 +363,7 @@ export class Vehicle {
     const F = _f.set(0, -G * this.mass, 0);
     const T = this._T || (this._T = new Vector3()); T.set(0, 0, 0);
     const tyre = this.tyreType;
-    const grip = this.spec.tyres.grip ?? 1;
+    const grip = this.spec.tyres.grip ?? 1, loose = this.spec.tyres.loose ?? 0;
     const wet = this.world.wetness || 0;
     let anyContact = false;
     const sw = this.wheels;
@@ -450,7 +450,7 @@ export class Vehicle {
       w.kappa = kappa; w.alpha = Math.atan(tana);
       // peak friction with load sensitivity, surface, wetness and damage
       const wetLoss = S.wetLoss * w.wet * (this.spec.tyres.type === 'slick' ? 1.6 : 1);
-      const mu = S.grip[this.tyreIdx] * grip * (1 - ls * (w.Fz - w.load0) / w.load0) * (1 - wetLoss);
+      const mu = S.grip[this.tyreIdx] * grip * (1 + loose * S.loose) * (1 - ls * (w.Fz - w.load0) / w.load0) * (1 - wetLoss);
       const kp = S.kp * tyre.kp, ap = S.ap * tyre.ap;
       const C = S.shape * tyre.shape;
       const B = Math.tan(Math.PI / (2 * C));

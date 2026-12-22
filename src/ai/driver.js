@@ -103,11 +103,17 @@ export class AIDriver {
     vt = Math.min(vt, this.trafficSpeed ?? Infinity);
     // stay on track: if far off line, slow down a bit
     const off = Math.abs(this.d) - t.w[L.i];
-    if (off > 0) vt = Math.min(vt, 18 + 10 / (1 + off));
+    // (gently: hard braking with a wheel on the grass spins the car)
+    if (off > 0) vt = Math.min(vt, Math.max(18 + 10 / (1 + off), speed - 0.8 - 2 * Math.max(0, off - 0.6)));
     const err = vt - speed;
     if (err > 0.4) { inp.throttle = clamp(0.35 + err * 0.25, 0, 1); inp.brake = 0; }
     else if (err > -1.2) { inp.throttle = clamp(0.25 + err * 0.3, 0, 0.6); inp.brake = 0; }
     else { inp.throttle = 0; inp.brake = clamp(-err * 0.22, 0, 1); }
+    // running wide on the way out of a corner: ease off until the car comes back
+    const wide = this.d - (this.lineOffset(this.s) + this.offset + extraOff), away = wide - (this.wide0 ?? wide);
+    this.wide0 = wide;
+    const slack = off > -0.7 ? 0.4 : 1; // sooner near the edge of the road
+    if (Math.abs(wide) > slack && wide * away > 0 && speed > 15) inp.throttle = Math.min(inp.throttle, clamp(1 - (Math.abs(wide) - slack) * 0.6, 0, 1));
     inp.handbrake = 0;
 
     // --- stuck recovery: reverse out when not moving with throttle applied

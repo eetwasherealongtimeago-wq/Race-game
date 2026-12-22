@@ -1,23 +1,25 @@
 // Small UI helpers shared by the menu screens.
-import { CAR_BY_ID, CLASSES, perfIndex } from '../data/cars.js';
+import { CAR_BY_ID, CLASSES } from '../data/cars.js';
+import { upgradedCar, ratingOf } from '../data/upgrades.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const money = n => 'Cr ' + Math.round(n).toLocaleString('en-GB');
 
-export function carStats(id) {
-  const c = CAR_BY_ID[id];
+// figures for a car, with its fitted upgrades if given
+export function carStats(id, upgrades) {
+  const c = upgradedCar(CAR_BY_ID[id], upgrades);
   let pk = 0, rpmAt = 0, tq = 0;
   for (const [rpm, t] of c.engine.curve) { const p = rpm * t; if (p > pk) { pk = p; rpmAt = rpm; } tq = Math.max(tq, t); }
   const kw = pk * Math.PI / 30 / 1000 + (c.hybrid ? (c.hybrid.kw ?? 120) * 0.6 : 0);
   return {
     name: c.name, year: c.year, cls: CLASSES[c.cls], hp: Math.round(kw / 0.7457), kw: Math.round(kw), rpm: rpmAt, tq: Math.round(tq), mass: c.mass,
     drive: c.drive, gears: c.gearbox.ratios.length, box: { sequential: 'sequential', hpattern: 'manual', dct: 'dual-clutch', auto: 'automatic' }[c.gearbox.type] || 'manual',
-    pi: perfIndex(c), price: c.price, blurb: c.blurb, ratio: Math.round(c.mass / (kw / 0.7457) * 10) / 10,
+    pi: ratingOf(c), grip: c.tyres.grip ?? 1, down: c.aero.clF + c.aero.clR, brakeG: c.brakeG ?? 1.3, shift: c.gearbox.shiftTime, curve: c.engine.curve, limiter: c.engine.limiter, price: c.price, blurb: c.blurb, ratio: Math.round(c.mass / (kw / 0.7457) * 10) / 10,
   };
 }
 
-export const statRows = id => {
-  const s = carStats(id);
+export const statRows = (id, upgrades) => {
+  const s = carStats(id, upgrades);
   return [['Power', `${s.hp} hp`], ['Torque', `${s.tq} Nm`], ['Weight', `${s.mass} kg`], ['Drive', s.drive], ['Gearbox', `${s.gears}-speed ${s.box}`], ['Rating', s.pi]];
 };
 

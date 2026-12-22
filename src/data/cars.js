@@ -434,11 +434,11 @@ export const CAR_BY_ID = Object.fromEntries(CARS.map(c => [c.id, c]));
 
 // Builds the physics spec from the roster entry, the model geometry and a tuning setup.
 export function buildSpec(car, geo, tune = {}) {
-  const t = { ...defaultTune(car), ...tune };
+  const t = fullTune(car, tune);
   const r = geo.wheels.reduce((a, w) => a + w.r, 0) / 4;
   const spec = structuredClone(car);
   spec.geo = geo;
-  spec.wheelInertia = r * r * (car.mass > 1800 ? 22 : car.mass < 900 ? 11 : 15);
+  spec.wheelInertia = r * r * (car.wheelK ?? (car.mass > 1800 ? 22 : car.mass < 900 ? 11 : 15));
   spec.gearbox.final = car.gearbox.final * t.finalDrive;
   spec.diffs = structuredClone(car.diffs);
   for (const k of ['front', 'rear', 'center']) {
@@ -446,22 +446,58 @@ export function buildSpec(car, geo, tune = {}) {
     if (d && d.type === 'lsd') d.lock = Math.min(0.95, d.lock * t.diffLock);
   }
   spec.susp.freqF *= t.springF; spec.susp.freqR *= t.springR;
-  spec.susp.dampF *= t.damper; spec.susp.dampR *= t.damper;
+  // dampers keep their own rate when the springs change, so stiffer springs need stiffer dampers
+  spec.susp.dampF *= t.dampF / t.springF; spec.susp.dampR *= t.dampR / t.springR;
+  spec.susp.rebound = t.rebound;
   spec.susp.arbF *= t.arbF; spec.susp.arbR *= t.arbR;
-  spec.cogHeight = car.cogHeight + (t.rideHeight - 1) * 0.04;
-  spec.aero.clF = car.aero.clF * (car.aero.clF > 0.2 ? t.aero : 1);
-  spec.aero.clR = car.aero.clR * (car.aero.clR > 0.2 ? t.aero : 1);
+  // ride height: moves the centre of gravity, uses up bump travel, and nose-down rake shifts downforce forward
+  const dF = (t.rideF - 1) * RIDE, dR = (t.rideR - 1) * RIDE;
+  spec.cogHeight = car.cogHeight + (dF + dR) / 2;
+  spec.susp.bump = Math.max(0.03, (car.susp.bump ?? 0.09) + (dF + dR) * 0.3);
+  const rake = Math.max(-0.12, Math.min(0.12, (dR - dF) * 3));
+  spec.ride = rideOf(car, t);
+  spec.aero.clF = car.aero.clF * (car.aero.clF > 0.2 ? t.aero * (1 + rake) : 1);
+  spec.aero.clR = car.aero.clR * (car.aero.clR > 0.2 ? t.aero * (1 - rake) : 1);
   spec.aero.cd = car.aero.cd * (car.aero.clR > 0.2 ? 0.85 + 0.15 * t.aero : 1);
   spec.brakes = brakes(car.mass, r, car.brakeG ?? 1.3, t.brakeBias, car.hydroHandbrake ? car.mass * 2.6 : 0);
-  spec.tyres = { ...car.tyres, type: t.tyre };
+  spec.tyres = { ...car.tyres, type: car.tyres.options.includes(t.tyre) ? t.tyre : car.tyres.type };
   spec.steer = { ...car.steer, lock: car.steer.lock * t.steerLock };
   return spec;
 }
 
 export function defaultTune(car) {
-  return { finalDrive: 1, diffLock: 1, springF: 1, springR: 1, damper: 1, arbF: 1, arbR: 1, rideHeight: 1,
+  return { finalDrive: 1, diffLock: 1, springF: 1, springR: 1, dampF: 1, dampR: 1, rebound: 1, arbF: 1, arbR: 1, rideF: 1, rideR: 1,
     aero: 1, brakeBias: car.brakeBias ?? 0.62, tyre: car.tyres.type, steerLock: 1 };
 }
+
+// Setting ranges. Standard suspension allows small changes; a suspension kit (susp level
+// 1 road, 2 track, 3 rally) opens them up. Competition cars come fully adjustable.
+const RIDE = 0.1; // metres of body height per unit of the ride height setting
+const RANGE = [
+  { spring: [0.8, 1.25], damp: [0.75, 1.3], arb: [0.4, 1.7], ride: [0.85, 1.2] },
+  { spring: [0.75, 1.4], damp: [0.65, 1.5], arb: [0.2, 2], ride: [0.75, 1.2] },
+  { spring: [0.75, 1.5], damp: [0.55, 1.7], arb: [0, 2.3], ride: [0.7, 1.2] },
+  { spring: [0.7, 1.3], damp: [0.55, 1.7], arb: [0, 1.8], ride: [0.9, 1.4] },
+];
+export function tuneRange(car) {
+  const race = car.cls === 'prototype' || car.cls === 'groupc';
+  const R = RANGE[car.kit || (race ? 2 : car.id === 'polo_wrc' || car.cls === 'offroad' ? 3 : 0)];
+  const ride = race ? [0.9, 1.1] : R.ride;
+  return { springF: R.spring, springR: R.spring, dampF: R.damp, dampR: R.damp, rebound: [0.7, 1.4], arbF: R.arb, arbR: R.arb, rideF: ride, rideR: ride };
+}
+// a saved setup made complete: defaults filled in, older saves converted, values kept in range
+export function fullTune(car, tune = {}) {
+  const t = { ...defaultTune(car), ...(tune.damper ? { dampF: tune.damper, dampR: tune.damper } : {}), ...(tune.rideHeight ? { rideF: tune.rideHeight, rideR: tune.rideHeight } : {}), ...tune };
+  for (const [k, [a, b]] of Object.entries(tuneRange(car))) t[k] = Math.min(b, Math.max(a, t[k]));
+  return t;
+}
+// height of the body above standard at each axle, in metres, as [front, rear]
+export const rideOf = (car, tune) => { const t = fullTune(car, tune), k = car.kitRide || 0; return [k + (t.rideF - 1) * RIDE, k + (t.rideR - 1) * RIDE]; };
+// real spring rates at the wheel, N/mm, as [front, rear]
+export const springRates = (car, tune) => {
+  const t = fullTune(car, tune), k = (m, f) => m * (2 * Math.PI * f) ** 2 / 1000;
+  return [k(car.mass * car.weightFront / 2, car.susp.freqF * t.springF), k(car.mass * (1 - car.weightFront) / 2, car.susp.freqR * t.springR)];
+};
 
 // Converts pipeline metadata (Blender frame) to the game frame (+X right, +Y up, -Z forward).
 export function geoFromMeta(meta) {

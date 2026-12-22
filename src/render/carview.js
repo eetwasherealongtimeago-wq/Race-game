@@ -118,6 +118,10 @@ export class CarView {
       else if ((k = order.indexOf(n.replace('hub_', ''))) >= 0 && n.startsWith('hub_')) this.hubs[k] = { node: o, rest: o.position.clone() };
       else if (n === 'steer') this.steerNode = { node: o, rest: o.quaternion.clone() };
     });
+    // body and steering wheel hang from one group, so ride height moves them without the wheels
+    this.sprung = new THREE.Group();
+    for (const o of this.model.children.filter(c => c.name === 'body' || c.name === 'steer')) this.sprung.add(o);
+    this.model.add(this.sprung);
     for (const m of this.lights.tail) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); m.emissiveMap ??= m.map; }
     for (const m of this.lights.head) { m.emissive = m.emissive || new THREE.Color(); m.userData.base = m.emissive.clone(); }
     if (geo.steer) this.steerAxis = new THREE.Vector3(...geo.steer.axis).normalize();
@@ -140,6 +144,12 @@ export class CarView {
     if (p.color) { this.paint.tint.value.set(p.color); this.paint.mix.value = p.amount ?? 1; }
     else this.paint.mix.value = 0;
     this.paint.hsv.value.set(p.hue || 0, p.sat ?? 1, p.val ?? 1);
+  }
+  // body height above standard at the front and rear axles, in metres
+  setRide([f, r] = [0, 0]) {
+    const w = this.geo.wheels, zf = (w[0].z + w[1].z) / 2, zr = (w[2].z + w[3].z) / 2, s = (r - f) / (zr - zf);
+    this.sprung.rotation.x = -Math.asin(s);
+    this.sprung.position.y = f - zf * s;
   }
   setDirt(d) { this.paint.dirt.value = d; }
 

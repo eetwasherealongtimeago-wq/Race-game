@@ -5,7 +5,8 @@ import { LOCATIONS } from '../world/tracks.js';
 import { TIMES, TIME_NAMES, WEATHER } from '../render/env.js';
 import { Showroom } from '../render/showroom.js';
 import { baseTrack } from '../game/worlds.js';
-import { quickEvent, layoutName } from '../game/events.js';
+import { quickEvent, ownCar, layoutName } from '../game/events.js';
+import { rideFor } from '../data/upgrades.js';
 import { DIFFICULTY } from '../game/store.js';
 import { CAMERA_NAMES } from '../game/cameras.js';
 import { fmt, fmtDelta, ordinal } from './hud.js';
@@ -13,7 +14,7 @@ import { esc, money, carStats, statRows, seg, stepper, wire, layoutSvg, moveFocu
 import { garageScreens } from './garage.js';
 import { careerScreens } from './career.js';
 import { settingsScreen } from './settings.js';
-import { codesScreen, codesTrigger } from './codes.js';
+import { codesScreen } from './codes.js';
 import { MODEL_CREDITS, MODEL_AUTHOR, GROUPC_AUTHOR, TEXTURES, SOFTWARE } from '../data/credits.js';
 
 const WEATHER_NAMES = { clear: 'Clear', cloudy: 'Cloudy', overcast: 'Overcast', rain: 'Rain', storm: 'Storm', fog: 'Fog' };
@@ -36,7 +37,7 @@ export class Menus {
     app.menuFrame = dt => { this.showroom.active = this.root.style.display !== 'none' && !this.overlayOpen; this.showroom.frame(dt); this.pollPad(); };
     app.screenResize = () => this.showroom.resize(innerWidth, innerHeight);
     app.onPause = p => (p ? this.pause() : this.closeOverlay());
-    app.onSessionEvent = e => { if (e.type === 'complete') setTimeout(() => this.results(e.results), 1600); };
+    app.onSessionEvent = e => { if (e.type === 'complete') setTimeout(() => this.results(e.results), 1600); if (e.type === 'codes') setTimeout(() => { this.quit(); this.open('codes'); }, 0); };
     app.onSessionError = () => this.open('home');
     app.onDevice = (type, info) => {
       if (type === 'connected') {
@@ -121,7 +122,7 @@ export class Menus {
   home() {
     const car = this.store.currentCar;
     const showId = car?.id || this.last.carId || 'm3_e30';
-    this.showroom.show(showId, car?.paint || this.last.paint, car?.livery);
+    this.showroom.show(showId, car?.paint || this.last.paint, car?.livery, car && rideFor(car));
     this.showroom.orbit.auto = 0.06;
     const items = [['career', 'Career'], ['quick', 'Quick race'], ['trial', 'Time trial'], ['free', 'Free drive'], ['garage', 'Garage'], ['dealer', 'Dealer'], ['records', 'Records'], ['settings', 'Settings']];
     this.root.innerHTML = `
@@ -133,7 +134,6 @@ export class Menus {
         <div class="foot">${this.app.canFullscreen ? '<button class="credits-link" data-act="fs">Full screen</button>' : ''}<claude-share></claude-share><button class="credits-link" data-go="credits">Credits</button></div>
       </div>`;
     this.root.querySelector('[data-act=fs]')?.addEventListener('click', () => this.app.toggleFullscreen());
-    codesTrigger(this.root.querySelector('.brand'), () => this.open('codes'));
     this.root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       const g = b.dataset.go;
       if (g === 'quick') this.open('setup', { mode: 'quick' });
@@ -164,12 +164,15 @@ export class Menus {
     const st = p.state || (p.state = {
       location: L.location || 'circuit', layout: L.layout, carId: L.carId || 'm3_e30', time: L.time || 'afternoon', weather: L.weather || 'clear',
       laps: L.laps || 3, opponents: L.opponents ?? 7, grid: L.grid || 'middle', opponentCars: L.opponentCars || 'class',
+      build: L.build || 'own', opponentTuning: L.opponentTuning || 'match',
     });
     if (p.mode === 'trial') st.location = 'circuit';
     const loc = LOCATIONS[st.location];
     if (!loc.layouts.some(l => l.id === st.layout)) st.layout = loc.layouts[0].id;
     const kind = p.mode === 'quick' ? (loc.kind === 'rally' ? 'rally' : 'race') : p.mode;
-    this.showroom.show(st.carId, st.paint);
+    const mine = ownCar(this.store, st.carId), own = mine && st.build === 'own' ? mine : null;
+    const tuned = own && Object.keys(own.upgrades || {}).length > 0;
+    if (own) this.showroom.show(st.carId, own.paint || {}, own.livery || null, rideFor(own)); else this.showroom.show(st.carId, st.paint || {}, null);
     const track = baseTrack(st.location);
     const cards = loc.layouts.map(l => {
       const L2 = track.length;
@@ -177,30 +180,34 @@ export class Menus {
       const len = ((b - a) / 1000).toFixed(2);
       return `<button class="card${l.id === st.layout ? ' on' : ''}" data-layout="${l.id}">${layoutSvg(track, a, b, l.reverse)}<b>${esc(l.name)}</b><span>${len} km</span></button>`;
     }).join('');
-    const cs = carStats(st.carId);
+    const cs = carStats(st.carId, own?.upgrades);
     const timeOpts = Object.keys(TIME_NAMES).map(k => [k, TIME_NAMES[k]]);
     const wOpts = Object.keys(WEATHER_NAMES).map(k => [k, WEATHER_NAMES[k]]);
+    const tuning = `<div class="row"><span>${kind === 'rally' ? 'Rival' : 'Opponent'} tuning</span>${seg('opponentTuning', [['match', 'Like yours'], ['stock', 'Standard']], st.opponentTuning)}</div>`;
     const title = p.mode === 'quick' ? 'Quick race' : MODE_NAMES[p.mode];
     const main = this.frame(title, `
       <div class="panel scroll">
         ${p.mode === 'trial' ? '' : `<section><h2>Location</h2>${seg('location', Object.values(LOCATIONS).map(l => [l.id, l.name]), st.location)}</section>`}
         <section><h2>${loc.kind === 'rally' ? 'Stage' : 'Layout'}</h2><div class="cards">${cards}</div></section>
-        <section><h2>Car</h2><button class="carpick" data-act="car"><b>${esc(cs.name)}</b><span>${esc(cs.cls)} · ${cs.hp} hp · ${cs.mass} kg</span><em>Change</em></button></section>
+        <section><h2>Car</h2><button class="carpick" data-act="car"><b>${esc(cs.name)}</b><span>${esc(cs.cls)} · ${cs.hp} hp · ${cs.mass} kg</span><em>Change</em></button>
+          ${mine ? `<div class="row"><span>Version</span>${seg('build', [['own', 'From your garage'], ['stock', 'Showroom']], own ? 'own' : 'stock')}</div>` : ''}</section>
         <section><h2>Conditions</h2><div class="row"><span>Time</span>${seg('time', timeOpts, st.time)}</div><div class="row"><span>Weather</span>${seg('weather', wOpts, st.weather)}</div></section>
         ${kind === 'race' ? `<section><h2>Race</h2>
           <div class="row"><span>Laps</span>${stepper('laps', st.laps, 1, 20)}</div>
           <div class="row"><span>Opponents</span>${stepper('opponents', st.opponents, 0, 9)}</div>
           <div class="row"><span>Opponent cars</span>${seg('opponentCars', [['class', 'Same class'], ['same', 'Same car']], st.opponentCars)}</div>
+          ${tuned ? tuning : ''}
           <div class="row"><span>Start</span>${seg('grid', [['back', 'Back'], ['middle', 'Middle'], ['front', 'Pole']], st.grid)}</div>
           <div class="row"><span>Opponents' skill</span>${seg('difficulty', Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name]), this.settings.difficulty)}</div></section>` : ''}
         ${kind === 'rally' ? `<section><h2>Rivals</h2><div class="row"><span>Rival crews' pace</span>${seg('difficulty', Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name]), this.settings.difficulty)}</div>
-          <div class="row"><span>Rival cars</span>${seg('opponentCars', [['class', 'Same class'], ['same', 'Same car']], st.opponentCars)}</div></section>` : ''}
+          <div class="row"><span>Rival cars</span>${seg('opponentCars', [['class', 'Same class'], ['same', 'Same car']], st.opponentCars)}</div>${tuned ? tuning : ''}</section>` : ''}
       </div>
       <div class="go"><button class="btn" data-act="start" autofocus>Start</button></div>`, { offset: 0.22 });
     wire(main, (k, v) => {
       if (k === 'difficulty') { this.settings.difficulty = v; this.store.save(); return; }
       st[k] = typeof st[k] === 'number' ? +v : v;
       if (k === 'location') { st.layout = null; this.render(); }
+      if (k === 'build') { const y = main.querySelector('.panel').scrollTop; this.render(); this.root.querySelector('.panel').scrollTop = y; this.root.querySelector(`[data-seg=build] [data-v=${v}]`)?.focus({ preventScroll: true }); }
     });
     main.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => {
       st.layout = b.dataset.layout;

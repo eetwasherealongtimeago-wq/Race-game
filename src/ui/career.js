@@ -3,7 +3,8 @@ import { CAR_BY_ID } from '../data/cars.js';
 import { CHAMPIONSHIPS, CHAMP_BY_ID, championshipField } from '../data/career.js';
 import { LOCATIONS } from '../world/tracks.js';
 import { TIME_NAMES } from '../render/env.js';
-import { careerEvent, layoutName, prizeScale } from '../game/events.js';
+import { careerEvent, careerField, layoutName, prizeScale } from '../game/events.js';
+import { upgradedCar, ratingOf, rideFor } from '../data/upgrades.js';
 import { esc, money } from './dom.js';
 import { fmt, ordinal } from './hud.js';
 
@@ -39,16 +40,20 @@ export function careerScreens(M) {
     const eligible = p.cars.filter(x => c.cars.includes(x.id));
     if (!params.uid || !eligible.some(x => x.uid === params.uid)) params.uid = eligible.find(x => x.uid === p.current)?.uid || eligible[0]?.uid;
     const car = eligible.find(x => x.uid === params.uid);
-    M.showroom.show(car?.id || c.cars[0], car?.paint, car?.livery);
-    const field = championshipField(c);
+    M.showroom.show(car?.id || c.cars[0], car?.paint, car?.livery, car && rideFor(car));
+    const field = car ? careerField(c, car, round) : championshipField(c);
+    const rate = (id, u) => ratingOf(upgradedCar(CAR_BY_ID[id], u));
+    const ratings = Object.fromEntries(field.map(f => [f.name, rate(f.carId, f.upgrades)]));
+    if (car) ratings.You = rate(car.id, car.upgrades);
     const standings = cs && !fresh ? Object.entries(cs.points).sort((a, b) => b[1] - a[1]) : field.map(f => [f.name, 0]).concat([['You', 0]]);
     const rounds = c.rounds.map((R, i) => `<li class="${i < round && !fresh ? 'done' : i === round ? 'next' : ''}"><b>Round ${i + 1}</b><span>${esc(LOCATIONS[R.location].name)} · ${esc(roundText(c, R))}</span><em>${TIME_NAMES[R.time]}, ${WN[R.weather]}${!fresh && cs.results[i] ? ` · ${ordinal(cs.results[i].pos)}` : ''}</em></li>`).join('');
     const main = M.frame(esc(c.name), `
       <div class="panel scroll">
         <section><h2>Cars</h2><p>${c.cars.map(id => esc(CAR_BY_ID[id].name)).join(', ')}</p></section>
         <section><h2>Rounds</h2><ol class="rounds">${rounds}</ol></section>
-        <section><h2>Prize money</h2><p>${money(c.prize[0] * prizeScale(p))} for a win · ${money(c.bonus * prizeScale(p))} for the title</p></section>
-        <section><h2>${fresh ? 'Entry list' : 'Standings'}</h2><table class="mini"><tbody>${standings.slice(0, 10).map(([n, pts], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${i + 1}</td><td>${esc(n)}</td><td>${fresh ? '' : pts}</td></tr>`).join('')}</tbody></table></section>
+        <section><h2>Prize money</h2><p>${money(c.prize[0] * prizeScale(p))} for a win · ${money(c.bonus)} for the title</p></section>
+        <section><h2>${fresh ? 'Entry list' : 'Standings'}</h2><table class="mini"><thead><tr><th></th><th>Driver</th><th>Rating</th><th>${fresh ? '' : 'Points'}</th></tr></thead><tbody>${standings.slice(0, 10).map(([n, pts], i) => `<tr class="${n === 'You' ? 'me' : ''}"><td>${i + 1}</td><td>${esc(n)}</td><td>${ratings[n] ?? ''}</td><td>${fresh ? '' : pts}</td></tr>`).join('')}</tbody></table></section>
+        ${car && Object.keys(car.upgrades || {}).length ? '<p class="note">Rivals tune their cars too, by a little over half of what you gain from upgrades.</p>' : ''}
         ${cs?.done ? `<p class="note">Last season: ${ordinal(cs.finalPos)} in the championship. Starting again begins a new season.</p>` : ''}
       </div>
       <div class="go">
@@ -70,7 +75,7 @@ export function careerScreens(M) {
     const rows = [];
     for (const [k, cars] of Object.entries(p.records)) {
       const [loc, lay] = k.split('/');
-      for (const [id, r] of Object.entries(cars)) rows.push({ where: `${LOCATIONS[loc]?.name} ${layoutName(loc, lay)}`, car: CAR_BY_ID[id]?.name || id, time: r.time, kind: r.kind });
+      for (const [id, r] of Object.entries(cars)) rows.push({ where: `${LOCATIONS[loc]?.name} ${layoutName(loc, lay)}`, car: (CAR_BY_ID[id]?.name || id) + (r.rating ? ` (rating ${r.rating})` : ''), time: r.time, kind: r.kind });
     }
     rows.sort((a, b) => a.where.localeCompare(b.where) || a.time - b.time);
     const kmh = M.settings.units !== 'mph';

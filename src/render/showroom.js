@@ -82,7 +82,8 @@ export class Showroom {
   }
 
   // a car at rest: front wheels turned a little, suspension at static height
-  async show(id, paint, livery) {
+  async show(id, paint, livery, ride) {
+    this.setRide(ride);
     if (this.carId === id && this.view) { this.setPaint(paint, livery); return; }
     this.carId = id;
     const [src, geo] = await Promise.all([loadCar(id), carGeo(id)]);
@@ -91,6 +92,7 @@ export class Showroom {
     const view = new CarView(id, src, geo);
     this.view = view;
     this.setPaint(paint, livery);
+    view.setRide(this.ride);
     const cogY = 0.5;
     const proxy = {
       q: new THREE.Quaternion(), pos: new THREE.Vector3(0, cogY, 0), cog: new THREE.Vector3(0, cogY, 0),
@@ -106,6 +108,9 @@ export class Showroom {
     this.fade = 0;
     this.geo = geo;
   }
+
+  // body height [front, rear] in metres; kept for a car that is still loading
+  setRide(ride) { this.ride = ride || [0, 0]; if (this.view?.id === this.carId) this.view?.setRide(this.ride); }
 
   setPaint(paint, livery) {
     if (!this.view) return;

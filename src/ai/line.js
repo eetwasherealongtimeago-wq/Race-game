@@ -71,14 +71,17 @@ export function carCapability(spec) {
   if (spec.hybrid) pmax += (spec.hybrid.kw ?? 120) * 1000 * 0.6;
   const driven = spec.drive === 'AWD' ? 1 : spec.drive === 'FWD' ? spec.weightFront * 0.95 : (1 - spec.weightFront) * 1.05;
   const a = spec.aero;
+  // tyres gain less grip from each extra unit of load, so added downforce counts for part
+  const own = spec.stockCl ?? a.clF + a.clR, cl = own + (a.clF + a.clR - own) * 0.55;
   return {
     mass: spec.mass + 75,
     power: pmax * 0.86,
     driven,
     cd: 0.5 * 1.2 * a.cd * a.area,
-    cl: 0.5 * 1.2 * Math.max(0, a.clF + a.clR) - 0.5 * 1.2 * Math.max(0, -(a.clF + a.clR)),
+    cl: 0.5 * 1.2 * cl,
     tyreIdx: tyreIndex(spec.tyres.type),
     grip: spec.tyres.grip ?? 1,
+    loose: spec.tyres.loose ?? 0,
     brakeG: spec.brakeG ?? 1.1,
   };
 }
@@ -105,7 +108,7 @@ export class SpeedProfile {
     this.kv = kv2;
     for (let i = 0; i < n; i++) {
       const S = SURFACES[t.surf[i]];
-      mu[i] = S.grip[cap.tyreIdx] * cap.grip * (1 - S.wetLoss * wet) * pace * 0.93;
+      mu[i] = S.grip[cap.tyreIdx] * cap.grip * (1 + cap.loose * S.loose) * (1 - S.wetLoss * wet) * pace * 0.93;
       const k = Math.abs(line.k[i]);
       const den = k - mu[i] * cap.cl / cap.mass - mu[i] * kv2[i];
       v[i] = den > 1e-5 ? Math.min(vtop, Math.sqrt(mu[i] * G / den)) : vtop;
@@ -129,7 +132,8 @@ export class SpeedProfile {
         const down = cap.cl * vj * vj / cap.mass;
         const amax = Math.min(mu[i] * (gEff(j, vj) + down), cap.brakeG * G) + cap.cd * vj * vj / cap.mass;
         const lf = latFrac(j, vj);
-        const a = amax * Math.sqrt(Math.max(0.05, 1 - lf * lf)) * 0.92;
+        const fall = Math.max(0, (t.py[i] - t.py[j]) / ds); // downhill takes away braking
+        const a = Math.max(1, amax * Math.sqrt(Math.max(0.05, 1 - lf * lf)) * 0.92 - G * fall);
         v[i] = Math.min(v[i], Math.sqrt(vj * vj + 2 * a * ds));
       }
     }

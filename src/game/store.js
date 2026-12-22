@@ -31,7 +31,7 @@ export function saveSettings(s) { write(SKEY, s); }
 
 export function newProfile() {
   return {
-    v: 1, created: Date.now(), credits: 24000, cars: [], current: null, career: {}, records: {}, ghosts: {}, codes: { used: [], payday: false },
+    v: 1, created: Date.now(), credits: 24000, cars: [], current: null, career: {}, records: {}, ghosts: {}, codes: { used: [], last: {}, carOff: 0, partOff: 0, rounds: 0, pole: false },
     stats: { distance: 0, time: 0, events: 0, wins: 0, podiums: 0, stages: 0, laps: 0, topSpeed: 0, credits: 0 },
   };
 }

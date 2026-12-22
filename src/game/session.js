@@ -14,6 +14,8 @@ import { buildDressing, gridSlot } from '../render/venue.js';
 import { Environment } from '../render/env.js';
 import { Effects } from '../render/effects.js';
 import { CAR_BY_ID, buildSpec } from '../data/cars.js';
+import { upgradedCar } from '../data/upgrades.js';
+import { CodeSpot } from './codes.js';
 import { getLocation, eventTrack, layoutOf, carGeo } from './worlds.js';
 import { CameraRig } from './cameras.js';
 import { Recorder } from './replay.js';
@@ -84,17 +86,18 @@ export class Session {
     this.phys = phys;
     for (const e of entries) {
       const geo = await carGeo(e.carId);
-      const spec = buildSpec(CAR_BY_ID[e.carId], geo, e.tune || {});
+      const spec = buildSpec(upgradedCar(CAR_BY_ID[e.carId], e.upgrades), geo, e.tune || {});
       const v = new Vehicle(spec, phys);
       Collisions.setupBox(v);
       const dmgMode = cfg.damage ?? 'full';
       v.damageEnabled = dmgMode !== 'off';
-      v.damageScale = e.isPlayer ? 1 : 0.6;
+      v.damageScale = (e.isPlayer ? 1 : 0.6) * (spec.damageK ?? 1);
       if (e.damage) Object.assign(v.damage, structuredClone(e.damage));
       if (e.isPlayer) Object.assign(v.assists, cfg.assists || {});
       const view = new CarView(e.carId, await loadCar(e.carId), geo, { shadows: e.isPlayer || quality.carShadows !== false });
       if (e.paint) view.setPaint(e.paint);
       if (e.livery) view.setLivery?.(e.livery);
+      view.setRide(spec.ride);
       scene.add(view.root);
       if (e.isPlayer) view.addHeadlights();
       const car = {
@@ -111,6 +114,7 @@ export class Session {
       this.cars.push(car);
     }
     this.player = this.cars[0];
+    this.codeSpot = new CodeSpot(cfg);
     this.vehicles = this.cars.map(c => c.v);
     this.placeAll();
     // timing helpers
@@ -170,7 +174,7 @@ export class Session {
     const st = this.stage, cfg = this.cfg;
     const wet = this.env.wetness;
     this.rivals = (cfg.rivals || []).map(r => {
-      const spec = buildSpec(CAR_BY_ID[r.carId], r.geo, {});
+      const spec = buildSpec(upgradedCar(CAR_BY_ID[r.carId], r.upgrades), r.geo, {});
       const pace = clamp(r.pace * (cfg.difficulty ?? 1) - wet * (1 - (r.wet ?? 0.7)) * 0.05, 0.8, 1.02);
       const prof = new SpeedProfile(this.line, carCapability(spec), { pace, wetness: wet });
       const rnd = mulberry32((r.seed || 7) + Math.round(st.from) * 13 + (cfg.stageIndex || 0) * 101);
@@ -230,6 +234,7 @@ export class Session {
     }
     if ((this.phase === 'running' || this.phase === 'finished') && !this.cfg.bot) this.applyInput(input);
     // physics at a fixed rate
+    if (this.phase === 'running' && this.codeSpot.update(P, this.track, !!input?.state.lookBack)) this.emit('codes');
     this.acc += Math.min(dt, 0.06);
     let steps = 0;
     const aiEvery = 3;

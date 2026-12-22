@@ -351,7 +351,8 @@ export class Input {
     st.steer = clamp(steer * (S.steerSensitivity ?? 1), -1, 1);
     st.throttle = thr; st.brake = brk; st.handbrake = hb; st.clutch = clutch; st.digital = digital;
     st.gear = this.device === 'pad' ? gear : undefined;
-    st.lookBack = this.keyHeld('lookBack') || (pads.length > 0 && this.bindingValue('lookBack', pads, def) > 0.5) || this.touch.lookBack;
+    st.lookBack = this.keyHeld('lookBack') || (pads.length > 0 && this.bindingValue('lookBack', pads, def) > 0.5) || !!this.touch.lookBack || !!this.touch.lookTap;
+    this.touch.lookTap = false; // a tap shorter than one frame still counts
     return { state: st, edges };
   }
 
@@ -437,7 +438,7 @@ export class TouchControls {
     steerZone.addEventListener('pointerup', endSteer); steerZone.addEventListener('pointercancel', endSteer);
     const hold = (sel, key, v = 1) => {
       const b = el.querySelector(sel);
-      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); T[key] = v; T.active = true; b.classList.add('on'); });
+      b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); T[key] = v; if (key === 'lookBack') T.lookTap = true; T.active = true; b.classList.add('on'); });
       const end = () => { T[key] = 0; b.classList.remove('on'); };
       b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end); b.addEventListener('lostpointercapture', end);
     };

@@ -5,6 +5,8 @@ import { LOCATIONS } from '../world/tracks.js';
 import { DRIVERS } from '../ai/driver.js';
 import { CAR_BY_ID, gridPaints } from '../data/cars.js';
 import { CHAMP_BY_ID, POINTS, championshipField } from '../data/career.js';
+import { upgradedCar, ratingOf, rivalUpgrades } from '../data/upgrades.js';
+import { mulberry32 } from '../world/noise.js';
 import { DIFFICULTY } from './store.js';
 
 export const layoutName = (loc, id) => LOCATIONS[loc].layouts.find(l => l.id === id)?.name || id;
@@ -95,7 +97,11 @@ export class EventRunner {
     const k = `${this.def.location}/${layout}`;
     const r = p.records[k] || (p.records[k] = {});
     const prev = r[carId];
-    if (!prev || time < prev.time) { r[carId] = { time, kind, date: Date.now() }; return true; }
+    if (!prev || time < prev.time) {
+      const car = upgradedCar(CAR_BY_ID[carId], this.def.player.upgrades);
+      r[carId] = { time, kind, date: Date.now(), ...(car.upgraded ? { rating: car.rating } : {}) };
+      return true;
+    }
     return false;
   }
 
@@ -146,18 +152,32 @@ export class EventRunner {
   careerRound(out) {
     const d = this.def, p = this.store.profile;
     const rows = d.kind === 'race' ? out.res.table : out.overall;
+    if (d.pole) p.codes.pole = false;
     return settleRound(p, d.champId, d.round, rows.map(r => ({ name: r.player ? 'You' : r.name, pos: r.pos })), out.pos);
   }
 }
 
-export const prizeScale = p => (p.codes?.payday ? 10 : 1);
+// prize money code: a little extra for a few rounds
+export const prizeScale = p => (p.codes?.rounds > 0 ? 1.2 : 1);
+
+// Rivals tune their cars as the player does. In the career they reach part of the player's
+// gain, so upgrades give an edge without making every round a formality.
+export const RIVAL_SHARE = 0.6;
+function tuneField(field, player, share, seed) {
+  const base = CAR_BY_ID[player.carId];
+  const gain = (ratingOf(upgradedCar(base, player.upgrades)) / ratingOf(base) - 1) * share;
+  const rnd = mulberry32(seed);
+  for (const f of field) f.upgrades = rivalUpgrades(CAR_BY_ID[f.carId], gain * (0.9 + rnd() * 0.2), rnd);
+  return field;
+}
 
 // points and prize money for a career round; the championship advances
 export function settleRound(p, champId, round, order, pos) {
   const champ = CHAMP_BY_ID[champId], k = prizeScale(p);
   const cs = p.career[champId] || (p.career[champId] = { round: 0, points: {}, results: [] });
   for (const r of order) cs.points[r.name] = (cs.points[r.name] || 0) + (POINTS[r.pos - 1] || 0);
-  const prize = (champ.prize[pos - 1] || 0) * k;
+  const prize = Math.round((champ.prize[pos - 1] || 0) * k);
+  if (p.codes?.rounds > 0) p.codes.rounds--;
   cs.results.push({ pos, prize });
   cs.round = round + 1;
   p.credits += prize;
@@ -168,12 +188,15 @@ export function settleRound(p, champId, round, order, pos) {
     const place = table.findIndex(([n]) => n === 'You') + 1;
     cs.done = true; cs.best = Math.min(cs.best || 99, place);
     cs.finalPos = place;
-    if (place === 1) { const bonus = champ.bonus * k; p.credits += bonus; p.stats.credits += bonus; result.bonus = bonus; }
+    if (place === 1) { const bonus = champ.bonus; p.credits += bonus; p.stats.credits += bonus; result.bonus = bonus; }
     result.champPos = place;
   }
   result.standings = table.map(([name, pts], i) => ({ pos: i + 1, name, pts, player: name === 'You' }));
   return result;
 }
+
+// the rivals of a career round, tuned against the player's car
+export const careerField = (champ, car, round) => tuneField(championshipField(champ), { carId: car.id, upgrades: car.upgrades }, RIVAL_SHARE, 17 + round * 31 + champ.id.length);
 
 // Build an event for a career round
 export function careerEvent(app, champId, carUid) {
@@ -183,22 +206,27 @@ export function careerEvent(app, champId, carUid) {
   const round = app.store.profile.career[champId]?.round || 0;
   const R = champ.rounds[round];
   const car = app.store.car(carUid);
-  const field = championshipField(champ);
+  const field = careerField(champ, car, round);
   const def = {
     kind: champ.kind === 'rally' ? 'rally' : 'race', champId, round, location: R.location,
     layouts: R.stages || [R.layout], laps: R.laps, time: R.time, weather: R.weather, grid: 'back',
-    player: { carId: car.id, tune: car.tune, paint: car.paint, livery: car.livery, name: 'You', number: 1 },
+    player: { carId: car.id, tune: car.tune, upgrades: car.upgrades, paint: car.paint, livery: car.livery, name: 'You', number: 1 },
     seed: round * 131 + champ.id.length,
   };
+  if (def.kind === 'race' && app.store.profile.codes.pole) { def.grid = 'front'; def.pole = true; }
   if (def.kind === 'race') def.field = field;
-  else def.rivals = field.map(f => ({ ...f.persona, name: f.name, carId: f.carId }));
+  else def.rivals = field.map(f => ({ ...f.persona, name: f.name, carId: f.carId, upgrades: f.upgrades }));
   return new EventRunner(app, def);
 }
 
-// quick events from the setup screen
+// the player's own example of a car: the current one first
+export const ownCar = (store, id) => (store.currentCar?.id === id ? store.currentCar : store.profile.cars.find(c => c.id === id) || null);
+
+// quick events from the setup screen; build 'own' uses the player's car as it stands in the garage
 export function quickEvent(app, o) {
+  const own = o.build === 'own' ? ownCar(app.store, o.carId) : null;
   const def = { kind: o.kind, location: o.location, layouts: [o.layout], laps: o.laps, time: o.time, weather: o.weather, grid: o.grid,
-    player: { carId: o.carId, name: 'You', paint: o.paint, tune: o.tune }, seed: Date.now() & 0xffff };
+    player: { carId: o.carId, name: 'You', paint: o.paint, ...(own ? { tune: own.tune, upgrades: own.upgrades, paint: own.paint, livery: own.livery } : {}) }, seed: Date.now() & 0xffff };
   const pool = o.opponentCars === 'same' ? [o.carId] : CAR_BY_ID[o.carId] ? Object.values(CAR_BY_ID).filter(c => c.cls === CAR_BY_ID[o.carId].cls).map(c => c.id) : [o.carId];
   const drivers = DRIVERS.slice().sort(() => Math.random() - 0.5);
   if (o.kind === 'race') {
@@ -207,5 +235,6 @@ export function quickEvent(app, o) {
     def.field = ids.map((id, i) => ({ persona: drivers[i], name: drivers[i].name, carId: id, paint: paints[i] }));
   }
   if (o.kind === 'rally') def.rivals = drivers.slice(0, 9).map((p, i) => ({ ...p, carId: pool[i % pool.length] }));
+  if (own && o.opponentTuning === 'match') tuneField(def.field || def.rivals || [], def.player, 1, def.seed);
   return new EventRunner(app, def);
 }
