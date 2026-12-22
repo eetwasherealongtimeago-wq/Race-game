@@ -1,0 +1,197 @@
+// Application shell: renderer, input, store, audio and the screen flow between menus
+// and driving sessions.
+import * as THREE from 'three';
+import { setAnisotropy } from './render/materials.js';
+import { Input, TouchControls } from './game/input.js';
+import { Session } from './game/session.js';
+import { Hud } from './ui/hud.js';
+import { Store, DIFFICULTY } from './game/store.js';
+import { buildNotes, CoDriver } from './game/pacenotes.js';
+import { Ghost, ReplayPlayer } from './game/replay.js';
+import { CarView, loadCar } from './render/carview.js';
+
+export const QUALITY = {
+  high: { name: 'High', pixel: 2, world: { shadows: 2048, terrain: 1, trees: 1, treeDistance: 900, treeNear: 200 }, env: { shadows: 2048 }, particles: 1 },
+  medium: { name: 'Medium', pixel: 1.5, world: { shadows: 2048, terrain: 1, trees: 0.8, treeDistance: 650, treeNear: 150 }, env: { shadows: 1024 }, particles: 0.7, carShadows: false },
+  low: { name: 'Low', pixel: 1, world: { shadows: 0, terrain: 2, trees: 0.55, treeDistance: 450, treeNear: 110, treeShadows: false }, env: { shadows: 0 }, particles: 0.4, carShadows: false },
+};
+
+export class App {
+  constructor() {
+    this.store = new Store();
+    this.settings = this.store.settings;
+    const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.domElement.className = 'view';
+    document.body.appendChild(r.domElement);
+    setAnisotropy(Math.min(8, r.capabilities.getMaxAnisotropy()));
+    this.ui = document.getElementById('ui') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'ui' });
+    this.applyQuality();
+    this.input = new Input(this.settings.controls);
+    this.hasTouch = matchMedia('(pointer: coarse)').matches;
+    if (this.hasTouch) document.body.classList.add('has-touch');
+    this.hud = new Hud(this.ui, this.settings);
+    this.hud.show(false);
+    this.touch = this.hasTouch ? new TouchControls(this.input, this.ui) : null;
+    this.touch?.show(false);
+    this.session = null;
+    this.state = 'menu';
+    // test hooks: ?norender skips drawing, ?ts=N runs N session updates per frame at 1/60 s
+    const Q = new URLSearchParams(location.search);
+    this.test = { render: !Q.has('norender'), reps: +(Q.get('ts') || 1), dt: Q.get('ts') ? 1 / 60 : undefined };
+    this.last = performance.now();
+    this.fps = 0;
+    addEventListener('resize', () => this.resize());
+    this.resize();
+    requestAnimationFrame(t => this.frame(t));
+  }
+
+  get aspect() { return innerWidth / innerHeight; }
+
+  applyQuality() {
+    this.quality = QUALITY[this.settings.quality] || QUALITY.high;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.quality.pixel));
+    this.renderer.shadowMap.enabled = this.quality.env.shadows > 0;
+  }
+
+  resize() {
+    this.renderer.setSize(innerWidth, innerHeight, false);
+    if (this.session?.camera) { this.session.camera.aspect = this.aspect; this.session.camera.updateProjectionMatrix(); }
+    this.screenResize?.();
+  }
+
+  // --------------------------------------------------------------- sessions
+  async startSession(cfg) {
+    this.endSession();
+    this.state = 'loading';
+    const ld = this.loadingScreen(cfg);
+    cfg.difficulty = cfg.difficulty ?? DIFFICULTY[this.settings.difficulty]?.pace ?? 0.95;
+    cfg.assists = cfg.assists ?? this.settings.assists;
+    cfg.damage = cfg.damage ?? this.settings.damage;
+    const s = new Session(this, cfg);
+    this.session = s;
+    try {
+      await s.load((f, label) => ld.progress(f, label));
+    } catch (e) {
+      console.error(e);
+      ld.remove();
+      this.state = 'menu';
+      this.session = null;
+      this.onSessionError?.(e);
+      return null;
+    }
+    if (this.session !== s) return null;
+    ld.remove();
+    this.hud.bind(s);
+    this.hud.show(this.settings.hud !== false);
+    this.touch?.show(true, !s.player.v.assists.autoGear);
+    this.input.enabled = true;
+    this.input.mouse.armed = true;
+    if (s.mode === 'rally') {
+      s.notes = buildNotes(s.track, s.stage.from, s.stage.to);
+      this.codriver = new CoDriver(s.notes, this.settings.codriver);
+      this.codriver.volume = this.settings.volume.codriver * this.settings.volume.master;
+    }
+    if (s.mode === 'trial' && cfg.ghostData && this.settings.ghost) this.makeGhost(cfg.ghostData);
+    this.audio?.attach(s);
+    this.state = 'session';
+    return s;
+  }
+
+  async makeGhost(data) {
+    const s = this.session;
+    if (!this.ghost) {
+      const p = s.player;
+      const view = new CarView(p.carId, await loadCar(p.carId), p.geo, { shadows: false });
+      s.scene.add(view.root);
+      this.ghost = new Ghost(view, data);
+    } else { this.ghost.data = data; this.ghost.n = data.data.length / 8; }
+  }
+
+  endSession() {
+    this.codriver?.stop(); this.codriver = null;
+    if (this.ghost) { this.ghost.view.root.removeFromParent(); this.ghost.view.dispose(); this.ghost = null; }
+    this.replay = null;
+    if (this.session) { this.audio?.detach(); this.session.dispose(); this.session = null; }
+    this.hud.show(false);
+    this.touch?.show(false);
+    this.input.mouse.armed = false;
+  }
+
+  loadingScreen(cfg) {
+    const el = document.createElement('div');
+    el.className = 'screen loading';
+    el.innerHTML = `<h2>${cfg.title || ''}</h2><p>${cfg.subtitle || ''}</p><div class="bar"><i></i></div>`;
+    this.ui.appendChild(el);
+    const bar = el.querySelector('.bar i');
+    return { progress: f => { bar.style.transform = `scaleX(${f})`; }, remove: () => el.remove() };
+  }
+
+  setPaused(p) {
+    if (!this.session) return;
+    this.session.setPaused(p);
+    this.audio?.pause(p);
+    if (p) this.codriver?.stop();
+    this.onPause?.(p);
+  }
+
+  // --------------------------------------------------------------- frame loop
+  frame(now) {
+    requestAnimationFrame(t => this.frame(t));
+    const dt = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    this.fps = this.fps * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05;
+    const s = this.session;
+    if (this.state === 'session' && s) {
+      const inp = this.input.poll(dt, s.player.v.speed);
+      if (inp.edges.has('pause')) this.setPaused(!s.paused);
+      if (!s.paused) {
+        if (inp.edges.has('camera')) { const m = s.rig.next(s.player); this.settings.camera = m; }
+        if (inp.edges.has('hud')) { this.settings.hud = !this.settings.hud; this.hud.show(this.settings.hud); }
+        if (this.replay) this.updateReplay(dt);
+        else {
+          for (let r = 1; r < this.test.reps; r++) { s.update(this.test.dt, inp); for (const e of s.events) { this.hud.onEvent(e); this.onSessionEvent?.(e); } s.events.length = 0; }
+          s.update(this.test.dt ?? dt, inp);
+          for (const e of s.events) { this.hud.onEvent(e); this.audio?.onEvent(e); this.onSessionEvent?.(e); if (e.type === 'ghost' && this.settings.ghost) this.makeGhost(e.data); }
+          s.events.length = 0;
+          const P = s.player;
+          s.rig.update(dt, P, { lookBack: inp.state.lookBack });
+          if (this.ghost) this.ghost.update(s.raceTime - P.lapStart, P.v.cog);
+          const notes = this.codriver && s.phase !== 'intro' ? this.codriver.update(P.prog, P.v.speed) : null;
+          this.hud.update(dt, notes);
+        }
+      }
+      s.loc.world.update(s.camera.position);
+      this.audio?.update(dt, s, this.replay);
+      if (this.test.render) this.renderer.render(s.scene, s.camera);
+    } else if (this.state === 'menu') {
+      this.menuFrame?.(dt);
+    }
+    window.__stats = { fps: this.fps.toFixed(0), calls: this.renderer.info.render.calls, tris: this.renderer.info.render.triangles, state: this.state, phase: s?.phase };
+  }
+
+  // replays use the session's scene and cameras with recorded car states
+  startReplay() {
+    const s = this.session;
+    if (!s) return;
+    this.replay = new ReplayPlayer(s.recorder, s.cars);
+    this.replay.t = s.recorder.start;
+    this.hud.show(false);
+    s.rig.set('tv');
+    this.codriver?.stop();
+  }
+
+  stopReplay() { this.replay = null; this.session?.rig.set(this.settings.camera || 'chase'); }
+
+  updateReplay(dt) {
+    const s = this.session, R = this.replay;
+    R.update(dt);
+    s.cars.forEach((c, i) => c.view.update(R.proxies[i], dt));
+    const target = R.target ?? 0;
+    const p = R.proxies[target];
+    s.rig.update(dt, { v: p, geo: s.cars[target].geo }, {});
+    s.env.update(dt * (R.playing ? R.speed : 0), s.camera.position);
+  }
+}

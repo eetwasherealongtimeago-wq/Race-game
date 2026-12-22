@@ -272,6 +272,8 @@ export class Vehicle {
         throttle *= clamp((L * 1.2 - dtr.rpm) / (L * 0.12), 0, 1);
       } else throttle *= 1 - this.tcsCut;
     } else throttle *= 1 - this.tcsCut;
+    // held on the start line: engine free to rev, brakes on
+    if (this.hold) { clutch = 0; this.launching = false; throttle = Math.min(throttle, 0.85); for (let i = 0; i < 4; i++) brakes[i] = Math.max(brakes[i], this.spec.brakes.torque * 0.5); }
     this._throttle = throttle;
     this._clutch = clutch;
     return brakes;
@@ -322,7 +324,7 @@ export class Vehicle {
     this._shiftWait = Math.max(0, (this._shiftWait || 0) - dt);
     // reverse handling
     if (Math.abs(v) < 1.2) {
-      if (brk > 0.3 && thr < 0.05 && !this.reverseIntent && v < 0.5) {
+      if (brk > 0.3 && thr < 0.05 && !this.reverseIntent && v < 0.5 && !this.hold) {
         this._revHold = (this._revHold || 0) + dt;
         if (this._revHold > 0.45) { this.reverseIntent = true; d.setGear(-1); }
       } else this._revHold = 0;
