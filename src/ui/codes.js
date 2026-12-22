@@ -1,5 +1,5 @@
 // Hidden codes screen: one code per visit. Codes used before are listed with their effect.
-import { CODES, enterCode, spinWheel, codeWait, waitText } from '../game/codes.js';
+import { CODES, enterCode, spinWheel, carOdds, codeWait, waitText } from '../game/codes.js';
 import { wheelSvg, turnWheel, oddsList } from './wheel.js';
 import { esc } from './dom.js';
 
@@ -17,7 +17,7 @@ export function codesScreen(M, p) {
   main.querySelector('form')?.addEventListener('submit', e => {
     e.preventDefault();
     const r = enterCode(M.store, e.target.code.value);
-    p.ok = r.ok; p.msg = r.text; p.done = r.ok; p.wheel = !!r.wheel; p.spun = false;
+    p.ok = r.ok; p.msg = r.text; p.done = r.ok; p.wheel = !!r.wheel;
     M.render();
   });
   main.querySelector('[data-act=home]')?.addEventListener('click', () => M.home0());
@@ -25,13 +25,14 @@ export function codesScreen(M, p) {
 
 // one spin, then the prize; the prize is already saved when the wheel starts to turn
 function wheelScreen(M, p) {
+  p.cars ||= carOdds(M.store.profile); // kept as it was before the spin
   const main = M.frame('Prize wheel', `
     <div class="panel scroll wheelbox">
       ${wheelSvg(p.angle)}
       <div class="wheelside">
         <p class="codemsg" role="status">${esc(p.msg)}</p>
-        <button class="btn" data-act="${p.spun ? 'home' : 'spin'}" autofocus>${p.spun ? 'Done' : 'Spin'}</button>
-        ${oddsList(p.won)}
+        <button class="btn" data-act="${p.spun ? 'home' : 'spin'}" autofocus>${p.spun ? 'Done' : p.angle === undefined ? 'Spin' : 'Spin again'}</button>
+        ${oddsList(p.won, p.cars, p.car)}
       </div>
     </div>`, { offset: 0.22 });
   main.querySelector('[data-act=home]')?.addEventListener('click', () => M.home0());
@@ -41,9 +42,10 @@ function wheelScreen(M, p) {
     go.disabled = true;
     const r = spinWheel(M.store);
     if (!r) return M.home0();
-    const angle = await turnWheel(main, r.index, { tick: () => M.app.audio?.ui('move') });
+    const angle = await turnWheel(main, r.index, { from: p.angle, tick: () => M.app.audio?.ui('move') });
     if (angle === null || !main.isConnected) return;
-    Object.assign(p, { spun: true, won: r.index, angle, msg: r.text });
+    Object.assign(p, { spun: !r.again, won: r.index, angle, msg: r.text, car: r.car });
+    if (r.car) M.showroom.show(r.car);
     M.app.audio?.ui('ok');
     M.render();
   });

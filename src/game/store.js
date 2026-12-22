@@ -4,6 +4,9 @@ import { DEFAULT_KEYS, DEFAULT_PAD } from './input.js';
 
 const SKEY = 'camber.settings.v1', PKEY = 'camber.profile.v1';
 
+// a car as it is kept in the garage
+export const carRecord = id => ({ uid: id + '-' + Date.now().toString(36), id, paint: null, livery: null, tune: {}, upgrades: {}, parts: {}, odometer: 0, bought: Date.now() });
+
 export const DEFAULT_SETTINGS = {
   units: 'kmh', quality: 'auto', fov: 60, camera: 'chase', hud: true, codriver: 'voice',
   volume: { master: 0.8, engine: 1, effects: 1, ambience: 0.7, codriver: 1 },

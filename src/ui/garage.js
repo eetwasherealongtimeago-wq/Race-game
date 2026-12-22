@@ -1,4 +1,5 @@
 // Garage (owned cars: specs, setup, paint and livery) and dealer (buying cars).
+import { carRecord } from '../game/store.js';
 import { CARS, CAR_BY_ID, CLASSES, fullTune, tuneRange, springRates, rideOf } from '../data/cars.js';
 import { upgradedCar, partsValue, rideFor } from '../data/upgrades.js';
 import { carPrice } from '../game/codes.js';
@@ -148,9 +149,9 @@ export function garageScreens(M) {
         const b = e.currentTarget;
         if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = `Confirm: ${money(s.price)}`; return; }
         prof.credits -= s.price; if (prof.codes) prof.codes.carOff = 0;
-        const uid = id + '-' + Date.now().toString(36);
-        prof.cars.push({ uid, id, paint: null, livery: null, tune: {}, upgrades: {}, parts: {}, odometer: 0, bought: Date.now() });
-        if (!prof.current) prof.current = uid;
+        const rec = carRecord(id);
+        prof.cars.push(rec);
+        if (!prof.current) prof.current = rec.uid;
         store().save();
         M.toast(`${s.name} is in your garage`);
         M.render();
