@@ -157,8 +157,8 @@ export class EventRunner {
   }
 }
 
-// prize money code: a little extra for a few rounds
-export const prizeScale = p => (p.codes?.rounds > 0 ? 1.2 : 1);
+// prize money codes: double from the cheat, or a little extra; one round is counted off whichever applies
+export const prizeScale = p => (p.codes?.double > 0 ? 2 : p.codes?.rounds > 0 ? 1.2 : 1);
 
 // Rivals tune their cars as the player does. In the career they reach part of the player's
 // gain, so upgrades give an edge without making every round a formality.
@@ -177,7 +177,7 @@ export function settleRound(p, champId, round, order, pos) {
   const cs = p.career[champId] || (p.career[champId] = { round: 0, points: {}, results: [] });
   for (const r of order) cs.points[r.name] = (cs.points[r.name] || 0) + (POINTS[r.pos - 1] || 0);
   const prize = Math.round((champ.prize[pos - 1] || 0) * k);
-  if (p.codes?.rounds > 0) p.codes.rounds--;
+  if (p.codes?.double > 0) p.codes.double--; else if (p.codes?.rounds > 0) p.codes.rounds--;
   cs.results.push({ pos, prize });
   cs.round = round + 1;
   p.credits += prize;

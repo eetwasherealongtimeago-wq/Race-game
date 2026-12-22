@@ -14,7 +14,7 @@ import { esc, money, carStats, statRows, seg, stepper, wire, layoutSvg, moveFocu
 import { garageScreens } from './garage.js';
 import { careerScreens } from './career.js';
 import { settingsScreen } from './settings.js';
-import { codesScreen } from './codes.js';
+import { codesScreen, logoTrigger } from './codes.js';
 import { MODEL_CREDITS, MODEL_AUTHOR, GROUPC_AUTHOR, TEXTURES, SOFTWARE } from '../data/credits.js';
 
 const WEATHER_NAMES = { clear: 'Clear', cloudy: 'Cloudy', overcast: 'Overcast', rain: 'Rain', storm: 'Storm', fog: 'Fog' };
@@ -33,11 +33,11 @@ export class Menus {
     app.ui.appendChild(this.overlay);
     this.showroom = new Showroom(app.renderer);
     this.stack = [];
-    this.screens = { home: () => this.home(), setup: p => this.setup(p), picker: p => this.picker(p), ...garageScreens(this), ...careerScreens(this), settings: p => settingsScreen(this, p), credits: () => this.credits(), codes: p => codesScreen(this, p) };
+    this.screens = { home: () => this.home(), setup: p => this.setup(p), picker: p => this.picker(p), ...garageScreens(this), ...careerScreens(this), settings: p => settingsScreen(this, p), credits: () => this.credits(), codes: p => codesScreen(this, p), cheats: p => codesScreen(this, p, true) };
     app.menuFrame = dt => { this.showroom.active = this.root.style.display !== 'none' && !this.overlayOpen; this.showroom.frame(dt); this.pollPad(); };
     app.screenResize = () => this.showroom.resize(innerWidth, innerHeight);
     app.onPause = p => (p ? this.pause() : this.closeOverlay());
-    app.onSessionEvent = e => { if (e.type === 'complete') setTimeout(() => this.results(e.results), 1600); if (e.type === 'codes') setTimeout(() => { this.quit(); this.open('codes'); }, 0); };
+    app.onSessionEvent = e => { if (e.type === 'complete') setTimeout(() => this.results(e.results), 1600); if (e.type === 'codes') setTimeout(() => { this.quit(); this.open('cheats'); }, 0); };
     app.onSessionError = () => this.open('home');
     app.onDevice = (type, info) => {
       if (type === 'connected') {
@@ -133,6 +133,7 @@ export class Menus {
         <div class="cr">${money(this.store.profile.credits)}</div>
         <div class="foot">${this.app.canFullscreen ? '<button class="credits-link" data-act="fs">Full screen</button>' : ''}<claude-share></claude-share><button class="credits-link" data-go="credits">Credits</button></div>
       </div>`;
+    logoTrigger(this.root.querySelector('.brand'), () => this.open('codes'));
     this.root.querySelector('[data-act=fs]')?.addEventListener('click', () => this.app.toggleFullscreen());
     this.root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       const g = b.dataset.go;

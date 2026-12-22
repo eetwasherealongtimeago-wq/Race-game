@@ -239,7 +239,7 @@ table.mini td { padding: 4px 8px; }
 
 /* home */
 .home { flex: 1; display: grid; grid-template-columns: minmax(0, 420px) 1fr; grid-template-rows: auto 1fr auto; padding: 30px 40px 32px; }
-.brand { display: flex; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; touch-action: manipulation; }
 .brand svg { width: 44px; height: 16px; }
 .brand b { font: 700 38px var(--fc); letter-spacing: .01em; }
 .home .cr { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
