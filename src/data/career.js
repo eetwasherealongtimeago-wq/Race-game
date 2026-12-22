@@ -1,7 +1,7 @@
 // Career championships. Circuit rounds are races against a field; rally rounds are
 // events of one or more stages, classified on total time against the rival crews.
 // Points follow the usual 25-18-15-12-10-8-6-4-2-1 scale; prize money is paid per round.
-import { CARS } from './cars.js';
+import { CARS, gridPaints } from './cars.js';
 import { DRIVERS } from '../ai/driver.js';
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
@@ -84,6 +84,24 @@ export const CHAMPIONSHIPS = [
       { location: 'circuit', layout: 'gp', laps: 8, time: 'night', weather: 'rain' },
     ],
   },
+  {
+    id: 'groupc', name: 'Group C', kind: 'circuit', cars: ids('porsche_962c', 'sauber_c9', 'jaguar_xjr9', 'mazda_787b', 'nissan_r89c'), prize: [60000, 41000, 28500, 20000, 14500, 10500, 7600, 5500, 3800, 2400], bonus: 140000,
+    rounds: [
+      { location: 'circuit', layout: 'gp', laps: 6, time: 'afternoon', weather: 'clear' },
+      { location: 'circuit', layout: 'gp_r', laps: 6, time: 'morning', weather: 'cloudy' },
+      { location: 'circuit', layout: 'gp', laps: 7, time: 'dusk', weather: 'rain' },
+      { location: 'circuit', layout: 'gp_r', laps: 8, time: 'night', weather: 'clear' },
+    ],
+  },
+  {
+    id: 'hyper', name: 'Hypercar Trophy', kind: 'circuit', cars: ids('mclaren_f1', 'laferrari', 'porsche_918', 'mclaren_p1', 'jesko', 'chiron_ss', 'valkyrie'), prize: [80000, 55000, 38000, 27000, 19500, 14000, 10200, 7400, 5100, 3200], bonus: 200000,
+    rounds: [
+      { location: 'circuit', layout: 'gp', laps: 5, time: 'noon', weather: 'clear' },
+      { location: 'circuit', layout: 'gp_r', laps: 5, time: 'afternoon', weather: 'overcast' },
+      { location: 'circuit', layout: 'gp', laps: 6, time: 'night', weather: 'clear' },
+      { location: 'circuit', layout: 'gp_r', laps: 6, time: 'dawn', weather: 'fog' },
+    ],
+  },
 ];
 export const CHAMP_BY_ID = Object.fromEntries(CHAMPIONSHIPS.map(c => [c.id, c]));
 
@@ -95,10 +113,10 @@ export function championshipField(champ, n = 9) {
   let x = seed;
   const rnd = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296);
   const drivers = DRIVERS.slice().sort(() => rnd() - 0.5).slice(0, n);
-  return drivers.map((p, i) => ({
-    persona: p, name: p.name, carId: champ.cars[(i + Math.floor(rnd() * champ.cars.length)) % champ.cars.length],
-    paint: { hue: (rnd() * 0.9 + 0.05) % 1, sat: 0.8 + rnd() * 0.4 }, number: i + 2,
-  }));
+  const shift = Math.floor(rnd() * champ.cars.length);
+  const ids = drivers.map((p, i) => champ.cars[(i + shift) % champ.cars.length]);
+  const paints = gridPaints(ids, rnd);
+  return drivers.map((p, i) => ({ persona: p, name: p.name, carId: ids[i], paint: paints[i], number: i + 2 }));
 }
 
 export const carsInClass = cls => CARS.filter(c => c.cls === cls);

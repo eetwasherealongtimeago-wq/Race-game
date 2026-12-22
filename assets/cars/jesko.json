@@ -1,0 +1,86 @@
+{
+ "bbox": {
+  "min": [
+   -1.10384202003479,
+   -2.2476794719696045,
+   -0.37593525648117065
+  ],
+  "max": [
+   1.10384202003479,
+   2.3623206615448,
+   1.2264196872711182
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.8439000844955444,
+   "y": 1.3516719341278076,
+   "z": 0.3406718671321869,
+   "radius": 0.34067183267325163,
+   "width": 0.2710343599319458,
+   "spin_parts": 188,
+   "hub_parts": 7
+  },
+  "FR": {
+   "x": 0.843633234500885,
+   "y": 1.351671814918518,
+   "z": 0.3406718671321869,
+   "radius": 0.3406718671321869,
+   "width": 0.27103424072265625,
+   "spin_parts": 188,
+   "hub_parts": 7
+  },
+  "RL": {
+   "x": -0.8340323567390442,
+   "y": -1.3516719341278076,
+   "z": 0.3658806383609772,
+   "radius": 0.3654786944389343,
+   "width": 0.2907702922821045,
+   "spin_parts": 190,
+   "hub_parts": 10
+  },
+  "RR": {
+   "x": 0.8337650299072266,
+   "y": -1.3516719341278076,
+   "z": 0.3658806383609772,
+   "radius": 0.3654785845428705,
+   "width": 0.2907702922821045,
+   "spin_parts": 190,
+   "hub_parts": 10
+  }
+ },
+ "steer": {
+  "x": -0.3161313831806183,
+  "y": 0.4724501669406891,
+  "z": 0.7045448422431946,
+  "axis": [
+   0.00026663774042390287,
+   -0.9595369696617126,
+   0.2815825045108795
+  ]
+ },
+ "materials": [
+  "CARBON",
+  "Glass_Blask",
+  "L_HEAD_jeskoVehicle_Exterior_mm_lights1",
+  "L_TAIL_jeskoVehicle_Exterior_mm_lights1",
+  "PLASTICO_OPCAO",
+  "Tela_Int",
+  "jeskoVehicle_Exterior_mm_badges1",
+  "jeskoVehicle_Exterior_mm_cab1",
+  "jeskoVehicle_Exterior_mm_chassis1",
+  "jeskoVehicle_Exterior_mm_ext1",
+  "jeskoVehicle_Exterior_mm_lights1",
+  "jeskoVehicle_Exterior_mm_misc1",
+  "jeskoVehicle_Exterior_mm_rotor1",
+  "jeskoVehicle_Exterior_mm_tyre1",
+  "jeskoVehicle_Exterior_mm_wheel1",
+  "jeskoVehicle_Exterior_mm_windows1",
+  "material",
+  "phong2",
+  "phong4",
+  "phong8"
+ ],
+ "scale": 99.91329070645993,
+ "tris": 78215
+}

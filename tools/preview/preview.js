@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 const q = new URLSearchParams(location.search);
 const ids = (q.get('cars') || 'polo_wrc').split(',');
 const mark = q.get('mark') !== '0';
+const hl = (q.get('hl') || '').split(',').filter(Boolean);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.AgXToneMapping;
@@ -32,6 +33,8 @@ ids.forEach((id, k) => {
       if (Array.isArray(o.material)) o.material = o.material.map(m => m.clone()); else o.material = o.material.clone();
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       mats.forEach((m, i) => {
+        // hl=NameA,NameB: show only these materials in flat colours
+        if (hl.length) { const h = hl.indexOf(m.name); m.map = null; m.color.set(h < 0 ? 0x30343a : ['#f33', '#3f3', '#46f', '#fe3', '#3ff', '#f3f', '#fff', '#f90'][h % 8]); if (h >= 0) m.emissive = m.color.clone().multiplyScalar(0.6); m.needsUpdate = true; return; }
         if (tag.startsWith('hub_')) { m.emissive = new THREE.Color(1, 0, 1); }
         else if (tag.startsWith('steer')) { m.emissive = new THREE.Color(0, 1, 1); }
         if (/^L_HEAD_/.test(m.name)) m.emissive = new THREE.Color(1, 1, 0.2);
@@ -53,6 +56,7 @@ const view = q.get('view') || 'f34';
 const cx = (Math.min(cols, n) - 1) * sp / 2, cz = (Math.ceil(n / cols) - 1) * sp * 1.4 / 2;
 const dist = n === 1 ? 7 : 6 + cols * 4.5;
 if (view === 'side') cam.position.set(cx + dist, 1.2, cz);
+else if (view === 'r34') cam.position.set(cx + dist * 0.35, dist * 0.2, cz + dist * 0.75);
 else if (view === 'rear') cam.position.set(cx + dist * 0.5, dist * 0.35, cz + dist * 0.8);
 else if (view === 'top') cam.position.set(cx, dist * 1.3, cz + 0.01);
 else cam.position.set(cx - dist * 0.55, dist * 0.35, cz - dist * 0.8);

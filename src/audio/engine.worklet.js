@@ -14,6 +14,12 @@ const LAYOUTS = {
   v12: { fire: [0, 60, 120, 180, 240, 300, 360, 420, 480, 540, 600, 660], gain: [1, 0.95, 0.97, 0.94, 0.98, 0.96, 1, 0.95, 0.97, 0.94, 0.98, 0.96], res: [[210, 6, 1], [640, 4, 0.7], [1900, 3, 0.45]], noise: 0.15, intake: 0.7 },
   v4: { fire: [0, 180, 360, 540], gain: [1, 0.85, 0.95, 0.8], res: [[170, 6, 1], [560, 4, 0.7], [1700, 3, 0.4]], noise: 0.2, intake: 0.6 },
   rotary: { fire: [0, 360, 180, 540], gain: [1, 1, 0.9, 0.9], rotary: true, res: [[190, 4, 1], [600, 3, 0.8], [2100, 3, 0.5]], noise: 0.35, intake: 0.5 },
+  // flat-plane V8: even firing alternating banks, a harder, higher-pitched note than the cross-plane lope
+  v8flat: { fire: [0, 90, 180, 270, 360, 450, 540, 630], gain: [1, 0.9, 0.97, 0.88, 1, 0.91, 0.96, 0.89], res: [[150, 5, 1], [470, 4, 0.65], [1450, 3, 0.4]], noise: 0.22, intake: 0.5 },
+  // W16: sixteen even pulses through four turbos, a dense, smooth roar
+  w16: { fire: Array.from({ length: 16 }, (_, i) => i * 45), gain: [1, 0.96, 0.92, 0.97, 0.94, 0.99, 0.93, 0.95, 1, 0.95, 0.93, 0.98, 0.94, 0.97, 0.92, 0.96], res: [[95, 5, 1], [290, 4, 0.6], [880, 3, 0.25]], noise: 0.22, intake: 0.45 },
+  // four rotors: eight combustion events per two shaft turns
+  rotary4: { fire: [0, 180, 360, 540, 90, 270, 450, 630], gain: [1, 0.97, 0.94, 0.98, 0.95, 1, 0.93, 0.96], rotary: true, res: [[230, 4, 1], [720, 3, 0.85], [2400, 3, 0.55]], noise: 0.32, intake: 0.55 },
   diesel: { fire: [0, 180, 360, 540, 90, 270], gain: [1, 0.9, 0.95, 0.88, 0.6, 0.6], res: [[110, 5, 1], [340, 4, 0.6], [2600, 4, 0.5]], noise: 0.45, intake: 0.3, knock: 1 },
 };
 

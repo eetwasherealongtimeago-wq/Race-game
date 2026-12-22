@@ -5,7 +5,10 @@ const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'
 const [url, out, stepsJson] = process.argv.slice(2);
 const steps = JSON.parse(stepsJson);
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+// env: UI_W, UI_H viewport; UI_MOBILE=1 emulates a touch phone; UI_INIT=file injects a script first
+const mobile = process.env.UI_MOBILE === '1';
+const page = await browser.newPage({ viewport: { width: +(process.env.UI_W || 1280), height: +(process.env.UI_H || 720) }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile });
+if (process.env.UI_INIT) await page.addInitScript({ path: process.env.UI_INIT });
 const logs = [];
 page.on('console', m => { if (!/GL Driver|PCFSoft|nonIndexed/.test(m.text())) logs.push(`[${m.type()}] ${m.text()}`); });
 page.on('pageerror', e => logs.push(`[pageerror] ${e.message}\n${e.stack}`));

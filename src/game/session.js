@@ -296,6 +296,7 @@ export class Session {
     inp.steer = s.steer; inp.throttle = s.throttle; inp.brake = s.brake; inp.handbrake = s.handbrake;
     inp.digitalSteer = s.digital;
     inp.clutch = 1 - (s.clutch || 0);
+    inp.gearSelect = s.gear;
     if (input.edges.has('shiftUp')) { if (P.v.assists.autoGear) P.v.assists.autoGear = this.cfg.assists?.autoGear ?? true; inp.shiftUp = true; }
     if (input.edges.has('shiftDown')) inp.shiftDown = true;
     if (input.edges.has('reset')) this.recover(P);

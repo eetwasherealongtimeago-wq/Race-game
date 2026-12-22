@@ -14,5 +14,17 @@
  {"id":"cobra427","uid":"52245170145d412795cb5a3fa2c0835c","length":3.96,"forward":-1},
  {"id":"miura","uid":"d11a4c26add347d9b1b40ae0812fd83d","length":4.36,"forward":-1},
  {"id":"beetle","uid":"969a477451ee40bb8e715ec0907d187e","length":4.06,"forward":-1},
- {"id":"express_van","uid":"ed2a0b37a01e4e51ba5b82c35d4a9dae","length":5.69,"forward":-1}
+ {"id":"express_van","uid":"ed2a0b37a01e4e51ba5b82c35d4a9dae","length":5.69,"forward":-1},
+ {"id":"porsche_962c","uid":"01f3b16009ce41ce91fe1b535500c1ba","length":4.77},
+ {"id":"sauber_c9","uid":"ab1c5aa277be4d47802461a9ceb5f969","length":4.8,"forward":-1,"light_rx":"^Mesh31Mtl","light_end":1.5},
+ {"id":"jaguar_xjr9","uid":"08b5a3f6809640e9bcda62ffdebe01eb","length":4.8,"forward":-1},
+ {"id":"mazda_787b","uid":"075ef733431b4bf0851779f4dab7d809","length":4.78,"light_rx":"^Mesh(7|16)Mtl","light_end":1.5},
+ {"id":"nissan_r89c","uid":"c8268c7976ae4bca9192210c68709f8f","length":4.8,"forward":-1,"light_rx":"^Mesh8Mtl$","light_end":1.5},
+ {"id":"mclaren_f1","uid":"e65078da5526496e958e0556917961a9","length":4.29,"forward":-1},
+ {"id":"laferrari","uid":"8b46fa49718647de846387ef4c1e95b3","length":4.7,"forward":-1},
+ {"id":"porsche_918","uid":"f6d03ef13bf243c8b632ca7bacd8c0f3","length":4.64,"forward":-1},
+ {"id":"mclaren_p1","uid":"bdf89a13ec0b48beb698f7b658073d2a","length":4.59,"forward":-1},
+ {"id":"jesko","uid":"c657f51fb0db43e38fea172dfa385287","length":4.61,"forward":-1},
+ {"id":"chiron_ss","uid":"6a7520f6853f433eb200ed10fef96f94","length":4.62,"forward":-1},
+ {"id":"valkyrie","uid":"7b09a2f8593346a5be90e8956e0fe952","length":4.77,"forward":-1}
 ]

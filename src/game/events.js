@@ -3,7 +3,7 @@
 // career round adds points, prize money and standings. Results feed records and stats.
 import { LOCATIONS } from '../world/tracks.js';
 import { DRIVERS } from '../ai/driver.js';
-import { CAR_BY_ID } from '../data/cars.js';
+import { CAR_BY_ID, gridPaints } from '../data/cars.js';
 import { CHAMP_BY_ID, POINTS, championshipField } from '../data/career.js';
 import { DIFFICULTY } from './store.js';
 
@@ -194,7 +194,11 @@ export function quickEvent(app, o) {
     player: { carId: o.carId, name: 'You', paint: o.paint, tune: o.tune }, seed: Date.now() & 0xffff };
   const pool = o.opponentCars === 'same' ? [o.carId] : CAR_BY_ID[o.carId] ? Object.values(CAR_BY_ID).filter(c => c.cls === CAR_BY_ID[o.carId].cls).map(c => c.id) : [o.carId];
   const drivers = DRIVERS.slice().sort(() => Math.random() - 0.5);
-  if (o.kind === 'race') def.field = drivers.slice(0, o.opponents).map((p, i) => ({ persona: p, name: p.name, carId: pool[i % pool.length], paint: { hue: (0.07 + i * 0.137) % 1 } }));
+  if (o.kind === 'race') {
+    const ids = drivers.slice(0, o.opponents).map((p, i) => pool[i % pool.length]);
+    const paints = gridPaints(ids, Math.random, o.carId);
+    def.field = ids.map((id, i) => ({ persona: drivers[i], name: drivers[i].name, carId: id, paint: paints[i] }));
+  }
   if (o.kind === 'rally') def.rivals = drivers.slice(0, 9).map((p, i) => ({ ...p, carId: pool[i % pool.length] }));
   return new EventRunner(app, def);
 }

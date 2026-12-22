@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS = {
   units: 'kmh', quality: 'auto', fov: 60, camera: 'chase', hud: true, codriver: 'voice',
   volume: { master: 0.8, engine: 1, effects: 1, ambience: 0.7, codriver: 1 },
   assists: { abs: true, tcs: true, esc: true, autoGear: true, autoClutch: true, steerAssist: true },
-  controls: { keys: DEFAULT_KEYS, pad: DEFAULT_PAD, padId: null, deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false },
+  controls: { keys: DEFAULT_KEYS, pad: DEFAULT_PAD, padId: null, deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false, wheelRange: 0, vibration: 0.7, touchSteer: 'drag', touchSide: 'right', touchSize: 1 },
   difficulty: 'club', damage: 'full', ghost: true,
 };
 

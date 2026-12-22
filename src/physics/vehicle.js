@@ -199,6 +199,7 @@ export class Vehicle {
     // gears
     if (A.autoGear) this.autoGearbox(dt);
     else {
+      if (inp.gearSelect !== undefined) dtr.selectGear(inp.gearSelect);
       if (inp.shiftUp) { dtr.shift(+1); inp.shiftUp = false; }
       if (inp.shiftDown) { dtr.shift(-1); inp.shiftDown = false; }
     }

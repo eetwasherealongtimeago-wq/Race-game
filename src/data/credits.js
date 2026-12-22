@@ -20,7 +20,24 @@ export const MODEL_CREDITS = [
   ['miura', '1968 Lamborghini Miura P400', '1968-lamborghini-miura-p400-d11a4c26add347d9b1b40ae0812fd83d', NC],
   ['beetle', '1968 Volkswagen Beetle', '1968-volkswagen-beetle-969a477451ee40bb8e715ec0907d187e', NC],
   ['express_van', '2003 Chevrolet Express GMC Savana 2500 Cargo Van', '2003-chevrolet-express-gmc-savana-2500-cargo-van-ed2a0b37a01e4e51ba5b82c35d4a9dae', BY],
-].map(([id, title, slug, [lic, licUrl]]) => ({ id, title, url: 'https://sketchfab.com/3d-models/' + slug, lic, licUrl }));
+  ['mclaren_f1', '1993 McLaren F1', '1993-mclaren-f1-e65078da5526496e958e0556917961a9', BY],
+  ['laferrari', '2014 Ferrari LaFerrari', '2014-ferrari-laferrari-8b46fa49718647de846387ef4c1e95b3', NC],
+  ['porsche_918', '2015 Porsche 918 Spyder', '2015-porsche-918-spyder-f6d03ef13bf243c8b632ca7bacd8c0f3', NC],
+  ['mclaren_p1', '2014 McLaren P1', '2014-mclaren-p1-bdf89a13ec0b48beb698f7b658073d2a', BY],
+  ['jesko', '2020 Koenigsegg Jesko', '2020-koenigsegg-jesko-c657f51fb0db43e38fea172dfa385287', BY],
+  ['chiron_ss', '2022 Bugatti Chiron Super Sport', '2022-bugatti-chiron-super-sport-6a7520f6853f433eb200ed10fef96f94', NC],
+  ['valkyrie', '2022 Aston Martin Valkyrie Spider', '2022-aston-martin-valkyrie-spider-7b09a2f8593346a5be90e8956e0fe952', NC],
+].map(([id, title, slug, [lic, licUrl]]) => ({ id, title, url: 'https://sketchfab.com/3d-models/' + slug, lic, licUrl, author: MODEL_AUTHOR }));
+
+// Group C cars by a second author
+export const GROUPC_AUTHOR = { name: 'Tyler_Dave', url: 'https://sketchfab.com/Tyler_Dave' };
+MODEL_CREDITS.push(...[
+  ['porsche_962c', '1989 Porsche 962C Takefuji', '1989-porsche-962c-takefuji-01f3b16009ce41ce91fe1b535500c1ba'],
+  ['sauber_c9', '1987 Mercedes Sauber C9', '1987-mercedes-sauber-c9-ab1c5aa277be4d47802461a9ceb5f969'],
+  ['jaguar_xjr9', '1988 Jaguar XJR-9', '1988-jaguar-xjr-9-08b5a3f6809640e9bcda62ffdebe01eb'],
+  ['mazda_787b', '1991 Mazda 787B', '1991-mazda-787b-075ef733431b4bf0851779f4dab7d809'],
+  ['nissan_r89c', '1989 Nissan R89C LM', '1989-nissan-r89c-lm-c8268c7976ae4bca9192210c68709f8f'],
+].map(([id, title, slug]) => ({ id, title, url: 'https://sketchfab.com/3d-models/' + slug, lic: BY[0], licUrl: BY[1], author: GROUPC_AUTHOR })));
 
 export const TEXTURES = ['Asphalt Track', 'Road Damaged', 'Gravel Road', 'Gravel Stones', 'Brown Mud Leaves 01', 'Forrest Ground 01', 'Forest Leaves 02', 'Leafy Grass', 'Sparse Grass', 'Aerial Grass Rock', 'Rock Face 03', 'Pine Bark', 'Concrete Floor 02'];
 

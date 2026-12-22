@@ -1,0 +1,105 @@
+{
+ "bbox": {
+  "min": [
+   -1.002072811126709,
+   -2.5552241802215576,
+   -0.33226409554481506
+  ],
+  "max": [
+   1.002378225326538,
+   2.214775562286377,
+   1.0613682270050049
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.8257348537445068,
+   "y": 1.3888237476348877,
+   "z": 0.31527867913246155,
+   "radius": 0.31041749101132154,
+   "width": 0.3624727725982666,
+   "spin_parts": 54,
+   "hub_parts": 34
+  },
+  "FR": {
+   "x": 0.8257349729537964,
+   "y": 1.3888084888458252,
+   "z": 0.3152626156806946,
+   "radius": 0.3104174109175801,
+   "width": 0.3624722957611084,
+   "spin_parts": 55,
+   "hub_parts": 37
+  },
+  "RL": {
+   "x": -0.8066623210906982,
+   "y": -1.388815999031067,
+   "z": 0.33226755261421204,
+   "radius": 0.33226409927010536,
+   "width": 0.3977869153022766,
+   "spin_parts": 62,
+   "hub_parts": 28
+  },
+  "RR": {
+   "x": 0.806868314743042,
+   "y": -1.388816237449646,
+   "z": 0.3322640657424927,
+   "radius": 0.3322640657424927,
+   "width": 0.39778655767440796,
+   "spin_parts": 60,
+   "hub_parts": 30
+  }
+ },
+ "steer": {
+  "x": 0.21547341346740723,
+  "y": 0.7376585602760315,
+  "z": 0.5939995646476746,
+  "axis": [
+   0.001970758428797126,
+   -0.9823139309883118,
+   0.1872309446334839
+  ]
+ },
+ "materials": [
+  "BEAM_MASK",
+  "DAMAGE_GLASS",
+  "EXT_RIM_HUB",
+  "EXT_SPONSORS",
+  "Glass_gauge",
+  "INT_LABELS",
+  "INT_NEEDLES",
+  "L_HEAD_headlights_case",
+  "L_HEAD_lightglass",
+  "L_HEAD_lights",
+  "L_TAIL_lights",
+  "MIRROR",
+  "belt",
+  "beltlogo",
+  "blower",
+  "brakedisc",
+  "caliper.004",
+  "chassi_962c_st",
+  "cockpit_case",
+  "cockpit_parts",
+  "cockpit_roof",
+  "dashboard",
+  "dashboard_switches",
+  "dashboard_switches_lights",
+  "dashboard_top",
+  "exterior_parts",
+  "glass.006",
+  "glasslabel_inside",
+  "headlights_case",
+  "lightglass",
+  "lights",
+  "reflector_glass",
+  "rims",
+  "rollbar",
+  "seat",
+  "steeringwheel",
+  "steeringwheel_textile",
+  "tire.008",
+  "windscreen"
+ ],
+ "scale": 1.0027212121166558,
+ "tris": 180782
+}

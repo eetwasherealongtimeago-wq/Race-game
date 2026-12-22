@@ -23,7 +23,9 @@ for (const m of doc.getRoot().listMaterials()) {
   const e = m.getEmissiveTexture();
   if (e) colorTex.add(e);
 }
-await doc.transform(dedup(), prune(), weld());
+// Lamp materials differ only by name (L_HEAD_ / L_TAIL_), so materials are only
+// merged when their names match too.
+await doc.transform(dedup({ propertyTypes: ['Accessor', 'Mesh', 'Texture', 'Skin'] }), dedup({ propertyTypes: ['Material'], keepUniqueNames: true }), prune(), weld());
 const C = +maxC, O = +maxO;
 await doc.transform(
   textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 84, resize: [C, C],

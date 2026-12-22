@@ -13,6 +13,9 @@ export const PAINT = {
   golf_gti: /^vM_CarPaint_Max1$/, gt1_98: /mm_ext1$/, hoggar: /^CarPaint$/, impreza_22b: /^material$/,
   m3_e30: /^BMWM_CarPaint_Max1$/, mini_cooper_s: /^CarPaint_Color_1$/, miura: /^Color_P$/, p919: /mm_ext1$/,
   polo_wrc: /^carpaint$/, ranger_dakar: /^carpaint$/, rx7_fd: /^mazdaM_CarPaint_Max_018$/, sport_quattro: /Audi_S1_Red_Base1/,
+  porsche_962c: /^chassi_962c_st$/, sauber_c9: /^Mesh2Mtl\.005$/, jaguar_xjr9: /^Vehicle_Exterior_mm_ext$/, mazda_787b: /^Mesh9Mtl/, nissan_r89c: /^Mesh(3|17|18)Mtl$/,
+  mclaren_f1: /RearKit_0000\.001SG1$/, laferrari: /^uv1MAT_Carpaint_Red1$/, porsche_918: /2015Paint_Material1$/, mclaren_p1: /2014Paint_Material1$/,
+  jesko: /mm_ext1$/, chiron_ss: /2022Paint_Material1$/, valkyrie: /2022Paint_Material1$/,
 };
 
 export function loadCar(id) {

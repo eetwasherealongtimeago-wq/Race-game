@@ -13,7 +13,7 @@ import { esc, money, carStats, statRows, seg, stepper, wire, layoutSvg, moveFocu
 import { garageScreens } from './garage.js';
 import { careerScreens } from './career.js';
 import { settingsScreen } from './settings.js';
-import { MODEL_CREDITS, MODEL_AUTHOR, TEXTURES, SOFTWARE } from '../data/credits.js';
+import { MODEL_CREDITS, MODEL_AUTHOR, GROUPC_AUTHOR, TEXTURES, SOFTWARE } from '../data/credits.js';
 
 const WEATHER_NAMES = { clear: 'Clear', cloudy: 'Cloudy', overcast: 'Overcast', rain: 'Rain', storm: 'Storm', fog: 'Fog' };
 const MODE_NAMES = { race: 'Race', rally: 'Rally stage', trial: 'Time trial', free: 'Free drive' };
@@ -37,6 +37,13 @@ export class Menus {
     app.onPause = p => (p ? this.pause() : this.closeOverlay());
     app.onSessionEvent = e => { if (e.type === 'complete') setTimeout(() => this.results(e.results), 1600); };
     app.onSessionError = () => this.open('home');
+    app.onDevice = (type, info) => {
+      if (type === 'connected') {
+        const wheel = info.family === 'wheel' && !Object.values(this.settings.controls.pad).some(b => b?.dev === info.id);
+        this.toast(wheel ? `${info.name} connected. Set it up in Settings, Controls.` : `${info.name} connected`);
+      } else this.toast(`${info.name} disconnected`);
+      if (this.cur?.name === 'settings' && this.root.style.display !== 'none' && !this.app.input.learning) this.render();
+    };
     addEventListener('keydown', e => this.key(e));
     this.last = app.store.settings.last || {};
     this.downloads = null;
@@ -122,8 +129,9 @@ export class Menus {
         <nav class="nav">${items.map(([k, l]) => `<button data-go="${k}">${l}</button>`).join('')}</nav>
         <div class="carline">${car ? `<small>Your car</small><b>${esc(CAR_BY_ID[car.id].name)}</b><span>${esc(CLASSES[CAR_BY_ID[car.id].cls])} · ${CAR_BY_ID[car.id].year}</span>` : `<small>No car yet</small><b>Visit the dealer to buy one for the career</b>`}</div>
         <div class="cr">${money(this.store.profile.credits)}</div>
-        <div class="foot"><claude-share></claude-share><button class="credits-link" data-go="credits">Credits</button></div>
+        <div class="foot">${this.app.canFullscreen ? '<button class="credits-link" data-act="fs">Full screen</button>' : ''}<claude-share></claude-share><button class="credits-link" data-go="credits">Credits</button></div>
       </div>`;
+    this.root.querySelector('[data-act=fs]')?.addEventListener('click', () => this.app.toggleFullscreen());
     this.root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
       const g = b.dataset.go;
       if (g === 'quick') this.open('setup', { mode: 'quick' });
@@ -135,11 +143,11 @@ export class Menus {
   }
 
   credits() {
-    const m = MODEL_CREDITS.map(c => `<li><a href="${c.url}" target="_blank" rel="noopener">${esc(c.title)}</a> <span>by <a href="${MODEL_AUTHOR.url}" target="_blank" rel="noopener">${MODEL_AUTHOR.name}</a>, <a href="${c.licUrl}" target="_blank" rel="noopener">${c.lic}</a></span></li>`).join('');
+    const m = MODEL_CREDITS.map(c => `<li><a href="${c.url}" target="_blank" rel="noopener">${esc(c.title)}</a> <span>by <a href="${c.author.url}" target="_blank" rel="noopener">${esc(c.author.name)}</a>, <a href="${c.licUrl}" target="_blank" rel="noopener">${c.lic}</a></span></li>`).join('');
     this.frame('Credits', `
       <div class="panel scroll wide credits">
         <section><h2>Car models</h2>
-          <p>Car models by ${MODEL_AUTHOR.name}, converted, reduced and re-rigged for real-time use. The converted models are shared under the same licence as each original.</p>
+          <p>Car models by ${MODEL_AUTHOR.name} and ${GROUPC_AUTHOR.name}, converted, reduced and re-rigged for real-time use. The converted models are shared under the same licence as each original.</p>
           <ul>${m}</ul></section>
         <section><h2>Surface textures</h2><p>${TEXTURES.join(', ')} from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, CC0.</p></section>
         <section><h2>Software and type</h2><ul>${SOFTWARE.map(([n, l, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a> <span>${l}</span></li>`).join('')}</ul></section>
@@ -273,6 +281,7 @@ export class Menus {
           <button class="btn ghost" data-act="replay">Replay</button>
           <button class="btn ghost" data-act="photo">Photo mode</button>
           <button class="btn ghost" data-act="settings">Settings</button>
+          ${this.app.canFullscreen ? '<button class="btn ghost" data-act="fs">Full screen</button>' : ''}
           <button class="btn ghost" data-act="quit">${this.event?.def.champId ? 'Retire from event' : 'Quit to menu'}</button>
         </div>
         <div class="row"><span>Camera</span>${seg('cam', modes, s.rig.mode)}</div>
@@ -285,6 +294,7 @@ export class Menus {
     act('replay', () => { this.closeOverlay(); this.app.session.setPaused(false); this.replayUi(); });
     act('photo', () => { this.closeOverlay(); this.app.session.setPaused(false); this.photoUi(); });
     act('settings', () => { this.closeOverlay(); this.root.style.display = ''; this.open('settings', { inSession: true, onBack: () => { this.hide(); this.app.state = 'session'; this.pause(); } }); this.app.state = 'session'; });
+    act('fs', () => this.app.toggleFullscreen());
     act('quit', () => this.quit());
   }
 

@@ -1,0 +1,77 @@
+{
+ "bbox": {
+  "min": [
+   -1.056392788887024,
+   -2.3822922706604004,
+   -0.32758015394210815
+  ],
+  "max": [
+   1.056392788887024,
+   2.2377076148986816,
+   1.145034670829773
+  ]
+ },
+ "wheels": {
+  "FL": {
+   "x": -0.9541082382202148,
+   "y": 1.3124152421951294,
+   "z": 0.31432250142097473,
+   "radius": 0.31318044662475586,
+   "width": 0.0865510106086731,
+   "spin_parts": 291,
+   "hub_parts": 54
+  },
+  "FR": {
+   "x": 0.954108476638794,
+   "y": 1.3124140501022339,
+   "z": 0.31432250142097473,
+   "radius": 0.3131803870201111,
+   "width": 0.08655112981796265,
+   "spin_parts": 289,
+   "hub_parts": 53
+  },
+  "RL": {
+   "x": -0.9618473052978516,
+   "y": -1.3124146461486816,
+   "z": 0.3276301920413971,
+   "radius": 0.3276301920413971,
+   "width": 0.05377084016799927,
+   "spin_parts": 250,
+   "hub_parts": 70
+  },
+  "RR": {
+   "x": 0.9618384838104248,
+   "y": -1.312414526939392,
+   "z": 0.32763025164604187,
+   "radius": 0.32763001322746277,
+   "width": 0.05378848314285278,
+   "spin_parts": 247,
+   "hub_parts": 72
+  }
+ },
+ "steer": null,
+ "materials": [
+  "CUERO",
+  "L_HEAD_csBugatti_ChironSuperSport_2022LightA_Material1",
+  "L_TAIL_csBugatti_ChironSuperSport_2022LightA_Material1",
+  "L_TAIL_red_glass",
+  "csBugatti_ChironSuperSport_2022BadgeB_Material1",
+  "csBugatti_ChironSuperSport_2022Base_Material1",
+  "csBugatti_ChironSuperSport_2022Carbon1_Material1",
+  "csBugatti_ChironSuperSport_2022Coloured_Material1",
+  "csBugatti_ChironSuperSport_2022Grille1A_Material1",
+  "csBugatti_ChironSuperSport_2022Grille2A_Material1",
+  "csBugatti_ChironSuperSport_2022Grille3A_Material1",
+  "csBugatti_ChironSuperSport_2022InteriorB_Material1",
+  "csBugatti_ChironSuperSport_2022LightA_Material1",
+  "csBugatti_ChironSuperSport_2022ManufacturerPlateB_Material1",
+  "csBugatti_ChironSuperSport_2022Paint_Material1",
+  "csBugatti_ChironSuperSport_2022Window_Material1",
+  "csBugatti_ChironSuperSport_2022_CallipersCalliperA_Zone_Material1",
+  "csBugatti_ChironSuperSport_2022_CallipersCalliperBadgeA_Material1",
+  "csBugatti_ChironSuperSport_2022_Wheel1A_3D_3DWheel2B_Material1",
+  "red_glass"
+ ],
+ "scale": 96.85715569942577,
+ "tris": 197810
+}

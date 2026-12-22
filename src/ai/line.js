@@ -68,7 +68,7 @@ export function carCapability(spec) {
   const e = spec.engine;
   let pmax = 0;
   for (const [rpm, tq] of e.curve) pmax = Math.max(pmax, rpm * tq * Math.PI / 30);
-  if (spec.hybrid) pmax += 120000 * 0.6;
+  if (spec.hybrid) pmax += (spec.hybrid.kw ?? 120) * 1000 * 0.6;
   const driven = spec.drive === 'AWD' ? 1 : spec.drive === 'FWD' ? spec.weightFront * 0.95 : (1 - spec.weightFront) * 1.05;
   const a = spec.aero;
   return {

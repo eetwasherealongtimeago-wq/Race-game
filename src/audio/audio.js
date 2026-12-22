@@ -53,7 +53,7 @@ class WorkletEngine {
 // Fallback for browsers without AudioWorklet: firing-frequency sawtooth plus harmonics.
 class OscEngine {
   constructor(ctx, spec) {
-    const cyl = { i4: 4, i5: 5, flat4: 4, flat6: 6, v8: 8, v12: 12, v4: 4, rotary: 4, diesel: 4 }[spec.engine.layout] || 4;
+    const cyl = { i4: 4, i5: 5, flat4: 4, flat6: 6, v8: 8, v8flat: 8, v12: 12, w16: 16, v4: 4, rotary: 4, rotary4: 8, diesel: 4 }[spec.engine.layout] || 4;
     this.k = cyl / 2 / 60; // firing frequency per rpm
     this.out = ctx.createGain(); this.out.gain.value = 0;
     this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 1800; this.lp.connect(this.out);
@@ -127,6 +127,16 @@ class CarVoice {
       A.loopNoise().connect(this.turboHiss).connect(this.turbo);
       this.turbo.connect(this.mix);
     }
+    // hybrid motor: a pure whine that follows road speed, under drive and under regeneration
+    if (this.aud.electric) {
+      this.motor = ctx.createGain(); this.motor.gain.value = 0;
+      this.motorA = ctx.createOscillator(); this.motorA.type = 'sawtooth';
+      this.motorB = ctx.createOscillator();
+      const ma = ctx.createGain(); ma.gain.value = 0.3; const mb = ctx.createGain(); mb.gain.value = 0.6;
+      this.motorA.connect(ma).connect(A.filter('bandpass', 2200, 1.1)).connect(this.motor);
+      this.motorB.connect(mb).connect(this.motor);
+      this.motor.connect(this.mix); this.motorA.start(); this.motorB.start();
+    }
   }
 
   // write the voice state for this frame; returns its rough loudness for voice culling
@@ -188,6 +198,14 @@ class CarVoice {
     this.whineA.frequency.setTargetAtTime(Math.max(20, mesh * dop), t, 0.02);
     this.whineB.frequency.setTargetAtTime(Math.max(20, fd * dop), t, 0.05);
     this.whine.gain.setTargetAtTime(on * (aud.whine ?? 0.2) * cut * (0.35 + thr * 0.65) * clamp(speed / 15, 0, 1) * (inCar ? 0.05 : 0.025), t, 0.05);
+    if (this.motor) {
+      const mf = speed / (2 * Math.PI * 0.34) * 9 * 4; // wheel speed x reduction x pole pairs
+      this.motorA.frequency.setTargetAtTime(Math.max(20, mf * dop), t, 0.03);
+      this.motorB.frequency.setTargetAtTime(Math.max(20, mf * 2.5 * dop), t, 0.03);
+      const brk = clamp(v.input.brake ?? 0, 0, 1);
+      const drive = spec.hybrid ? Math.max(v.dt.electric ?? 0, thr * 0.4) : thr;
+      this.motor.gain.setTargetAtTime(on * aud.electric * (drive * 0.8 + brk * 0.5) * clamp(speed / 8, 0, 1) * (inCar ? 0.05 : 0.025), t, 0.05);
+    }
     // turbo
     const boost = v.dt.boost ?? 0;
     if (this.turbo) {
@@ -222,12 +240,12 @@ class CarVoice {
 
   silence(t) {
     this.engine.set(t, 0, 0, 0, 0);
-    for (const g of [this.squeal, this.loose, this.road, this.rumble, this.kerb, this.wind, this.whine, this.turbo]) g?.gain.setTargetAtTime(0, t, 0.05);
+    for (const g of [this.squeal, this.loose, this.road, this.rumble, this.kerb, this.wind, this.whine, this.turbo, this.motor]) g?.gain.setTargetAtTime(0, t, 0.05);
   }
 
   dispose() {
     this.engine.dispose();
-    for (const o of [this.kerbOsc, this.whineA, this.whineB, this.turboOsc]) try { o?.stop(); } catch (e) { /* stopped */ }
+    for (const o of [this.kerbOsc, this.whineA, this.whineB, this.turboOsc, this.motorA, this.motorB]) try { o?.stop(); } catch (e) { /* stopped */ }
     this.mix.disconnect(); this.panner.disconnect(); this.fxIn.disconnect();
   }
 }

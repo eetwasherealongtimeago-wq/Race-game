@@ -111,12 +111,34 @@ def mat_name(o, idx):
         return o.material_slots[idx].material.name
     return ''
 
+def island_count(me):
+    bm = bmesh.new(); bm.from_mesh(me)
+    seen = set(); n = 0
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        n += 1; stack = [f]; seen.add(f.index)
+        while stack:
+            g = stack.pop()
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h.index not in seen:
+                        seen.add(h.index); stack.append(h)
+    bm.free()
+    return n
+
 islands = []  # (object, name)
 for o in meshes:
+    many = island_count(o.data) > 400
     bpy.context.view_layer.objects.active = o
     o.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
+    # meshes split along every seam would become thousands of objects: weld coincident
+    # vertices first (face-corner UVs and normals are kept)
+    if many:
+        bpy.ops.mesh.remove_doubles(threshold=0.00001)
+        bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.separate(type='LOOSE')
     bpy.ops.object.mode_set(mode='OBJECT')
     for s in bpy.context.selected_objects:
@@ -156,6 +178,8 @@ for o in islands:
         continue
     if i['min'].z > 0.2 * dia:
         continue
+    if abs(i['min'].x + i['max'].x) / 2 < 0.25 * mx.x:
+        continue  # on the centreline: a spare, fan or engine part, not a road wheel
     named = any(TIRE_RX.search(m) for m in i['mats']) or bool(TIRE_RX.search(i['name']))
     cands.append({'o': o, 'i': i, 'dia': dia, 'named': named, 'k': corner_of(i['c']),
                   'yc': (i['min'].y + i['max'].y) / 2, 'zc': (i['min'].z + i['max'].z) / 2})
@@ -277,8 +301,8 @@ def set_origin(o, p):
     o.location = p
 
 # --- lights: split lens/light materials into front and rear ------------------
-HEAD_RX = re.compile(cfg.get('light_rx', r'light|lamp|glow|emiss|led|glass_r$|red_glass|orange_glass|lightglass|light_glass|glass_light'), re.I)
-NOT_LIGHT = re.compile(r'bucket|cockpit_glow', re.I)
+HEAD_RX = re.compile(cfg.get('light_rx', r'light|lamp|glow|emiss|(?<![a-z])led(?![a-z])|glass_r$|red_glass|orange_glass|lightglass|light_glass|glass_light'), re.I)
+NOT_LIGHT = re.compile(r'bucket|cockpit_glow|dashboard|gauge', re.I)
 RED_RX = re.compile(r'red|glass_r$|light_r$', re.I)
 ORANGE_RX = re.compile(r'orange|amber', re.I)
 
@@ -303,6 +327,8 @@ if body_obj:
         if not HEAD_RX.search(n) or NOT_LIGHT.search(n):
             continue
         cy = p.center.y
+        if abs(cy) < cfg.get('light_end', 0):
+            continue  # shares its material with parts along the sides
         if ORANGE_RX.search(n):
             prefix = 'L_IND_'
         elif RED_RX.search(n):

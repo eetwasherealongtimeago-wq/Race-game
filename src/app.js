@@ -2,7 +2,8 @@
 // and driving sessions.
 import * as THREE from 'three';
 import { setAnisotropy } from './render/materials.js';
-import { Input, TouchControls } from './game/input.js';
+import { Input, TouchControls, carWheelDegrees } from './game/input.js';
+import { Haptics } from './game/haptics.js';
 import { Session } from './game/session.js';
 import { Hud } from './ui/hud.js';
 import { Store, DIFFICULTY } from './game/store.js';
@@ -38,6 +39,20 @@ export class App {
     this.hud.show(false);
     this.touch = this.hasTouch ? new TouchControls(this.input, this.ui) : null;
     this.touch?.show(false);
+    this.haptics = new Haptics(this.input);
+    // controllers coming and going: tell the player, pause if the one driving drops out
+    this.input.onDevice = (type, info, driving) => {
+      this.onDevice?.(type, info);
+      if (type === 'disconnected' && driving && this.state === 'session' && this.session && !this.session.paused && !this.replay) this.setPaused(true);
+    };
+    // leaving the page pauses the session; coming back takes the screen lock again
+    document.addEventListener('visibilitychange', () => {
+      if (this.state !== 'session' || !this.session) return;
+      if (document.visibilityState === 'hidden') { if (!this.session.paused && !this.replay && this.test.render) this.setPaused(true); }
+      else { this.wakeLock = null; this.keepAwake(true); }
+    });
+    // phones: turning to portrait mid-race pauses; the page asks to be turned back
+    this.portrait = matchMedia('(orientation: portrait) and (pointer: coarse) and (max-width: 600px)');
     this.session = null;
     this.state = 'menu';
     // test hooks: ?norender skips drawing, ?ts=N runs N session updates per frame at 1/60 s
@@ -104,6 +119,10 @@ export class App {
     ld.remove();
     this.hud.bind(s);
     this.hud.show(this.settings.hud !== false);
+    this.input.carWheel = carWheelDegrees(s.player.v.spec);
+    this.input.shifterUsed = false;
+    this.keepAwake(true);
+    document.body.classList.add('driving');
     this.touch?.show(true, !s.player.v.assists.autoGear);
     this.input.enabled = true;
     this.input.mouse.armed = true;
@@ -136,6 +155,26 @@ export class App {
     this.hud.show(false);
     this.touch?.show(false);
     this.input.mouse.armed = false;
+    this.keepAwake(false);
+    document.body.classList.remove('driving');
+  }
+
+  // stop phones and tablets dimming the screen during a session, where allowed
+  async keepAwake(on) {
+    try {
+      if (on && !this.wakeLock && navigator.wakeLock && document.visibilityState === 'visible') this.wakeLock = await navigator.wakeLock.request('screen');
+      else if (!on && this.wakeLock) { await this.wakeLock.release(); this.wakeLock = null; }
+    } catch (e) { this.wakeLock = null; }
+  }
+
+  // fullscreen where the page is allowed it (called from a click)
+  get canFullscreen() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
+  toggleFullscreen() {
+    const d = document, el = d.documentElement;
+    try {
+      if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      else (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' })?.catch?.(() => {});
+    } catch (e) { /* refused */ }
   }
 
   loadingScreen(cfg) {
@@ -164,6 +203,7 @@ export class App {
     const s = this.session;
     if (this.state === 'session' && s) {
       const inp = this.input.poll(dt, s.player.v.speed);
+      if (this.portrait.matches && !s.paused && !this.replay && s.phase !== 'intro') this.setPaused(true);
       if (inp.edges.has('pause') && !this.blockPause) this.setPaused(!s.paused);
       if (inp.edges.has('skip') || (this.input.down.has('Enter') && s.phase === 'intro')) s.introT = 99;
       if (!s.paused) {
@@ -173,9 +213,10 @@ export class App {
         else {
           for (let r = 1; r < this.test.reps; r++) { s.update(this.test.dt, inp); for (const e of s.events) { this.hud.onEvent(e); this.onSessionEvent?.(e); } s.events.length = 0; }
           s.update(this.test.dt ?? dt, inp);
-          for (const e of s.events) { this.hud.onEvent(e); this.audio?.onEvent(e); this.onSessionEvent?.(e); if (e.type === 'ghost' && this.settings.ghost) this.makeGhost(e.data); }
+          for (const e of s.events) { this.hud.onEvent(e); this.audio?.onEvent(e); this.onSessionEvent?.(e); if (e.type === 'ghost' && this.settings.ghost) this.makeGhost(e.data); if (e.type === 'impact') this.haptics.impact(e); }
           s.events.length = 0;
           const P = s.player;
+          this.haptics.update(dt, P.v, s.phase === 'running' || s.phase === 'finished');
           s.rig.update(dt, P, { lookBack: inp.state.lookBack });
           if (this.ghost) this.ghost.update(s.raceTime - P.lapStart, P.v.cog);
           const notes = this.codriver && s.phase !== 'intro' ? this.codriver.update(P.prog, P.v.speed) : null;

@@ -8,7 +8,7 @@ export function carStats(id) {
   const c = CAR_BY_ID[id];
   let pk = 0, rpmAt = 0, tq = 0;
   for (const [rpm, t] of c.engine.curve) { const p = rpm * t; if (p > pk) { pk = p; rpmAt = rpm; } tq = Math.max(tq, t); }
-  const kw = pk * Math.PI / 30 / 1000 + (c.hybrid ? 120 * 0.6 : 0);
+  const kw = pk * Math.PI / 30 / 1000 + (c.hybrid ? (c.hybrid.kw ?? 120) * 0.6 : 0);
   return {
     name: c.name, year: c.year, cls: CLASSES[c.cls], hp: Math.round(kw / 0.7457), kw: Math.round(kw), rpm: rpmAt, tq: Math.round(tq), mass: c.mass,
     drive: c.drive, gears: c.gearbox.ratios.length, box: { sequential: 'sequential', hpattern: 'manual', dct: 'dual-clutch', auto: 'automatic' }[c.gearbox.type] || 'manual',

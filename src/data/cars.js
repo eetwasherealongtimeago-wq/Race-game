@@ -8,7 +8,9 @@ export const CLASSES = {
   rally: 'Rally',
   offroad: 'Off-road',
   sports: 'Sports',
+  hyper: 'Hypercar',
   prototype: 'Prototype',
+  groupc: 'Group C',
   classic: 'Classic',
   utility: 'Utility',
 };
@@ -248,6 +250,184 @@ export const CARS = [
     brakeG: 0.95, brakeBias: 0.65,
     audio: { pipe: 3.6, muffler: 1400, rasp: 0.3, intake: 0.35, whine: 0.3, turbo: 0, bov: 0, crackle: 0 },
   },
+
+  // ---- Group C: ground-effect sports prototypes, 1987-1991
+  {
+    id: 'porsche_962c', name: 'Porsche 962C', year: 1989, cls: 'groupc', price: 390000,
+    blurb: 'The customer team favourite of Group C. Twin-turbo flat six, venturi floor and a five-speed box.',
+    mass: 900, weightFront: 0.4, cogHeight: 0.32,
+    engine: { layout: 'flat6', disp: 3.0, idle: 1300, limiter: 8600, shiftUp: 8300, inertia: 0.07,
+      curve: [[0, 250], [2000, 330], [3500, 480], [4500, 610], [5500, 650], [6500, 640], [7500, 610], [8200, 575], [8600, 520]],
+      turbo: { share: 0.55, lag: 0.42, spool: 3200, full: 4800 }, fric0: 16, fric1: 8 },
+    gearbox: { ratios: [2.4, 1.73, 1.36, 1.12, 0.96], reverse: 3.0, final: 3.6, shiftTime: 0.16, type: 'manual', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 90, lock: 0.45 } },
+    susp: { freqF: 3.0, freqR: 3.2, dampF: 0.56, dampR: 0.56, bump: 0.05, droop: 0.06, arbF: 40000, arbR: 30000, rcF: 0.04, rcR: 0.07 },
+    steer: { lock: 22 }, tyres: { type: 'slick', options: ['slick'], grip: 0.98 },
+    aero: { cd: 0.55, area: 1.85, clF: 0.95, clR: 1.35 },
+    brakeG: 1.7, brakeBias: 0.58,
+    audio: { pipe: 2.4, muffler: 4200, rasp: 0.8, intake: 0.4, whine: 0.8, turbo: 0.6, bov: 0.4, crackle: 0.6 },
+  },
+  {
+    id: 'sauber_c9', name: 'Sauber-Mercedes C9', year: 1987, cls: 'groupc', price: 420000,
+    blurb: 'Silver arrow of the late eighties. A five-litre twin-turbo V8 and one of the slipperiest shapes in the field.',
+    mass: 905, weightFront: 0.41, cogHeight: 0.33,
+    engine: { layout: 'v8', disp: 5.0, idle: 1100, limiter: 7500, shiftUp: 7200, inertia: 0.1,
+      curve: [[0, 320], [1500, 420], [3000, 620], [4000, 780], [5000, 820], [6000, 790], [7000, 735], [7500, 680]],
+      turbo: { share: 0.5, lag: 0.45, spool: 2600, full: 4000 }, fric0: 20, fric1: 10 },
+    gearbox: { ratios: [2.36, 1.68, 1.32, 1.09, 0.93], reverse: 3.0, final: 3.35, shiftTime: 0.16, type: 'manual', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 100, lock: 0.45 } },
+    susp: { freqF: 2.9, freqR: 3.1, dampF: 0.56, dampR: 0.56, bump: 0.05, droop: 0.06, arbF: 40000, arbR: 30000, rcF: 0.04, rcR: 0.07 },
+    steer: { lock: 22 }, tyres: { type: 'slick', options: ['slick'], grip: 0.98 },
+    aero: { cd: 0.5, area: 1.85, clF: 0.85, clR: 1.25 },
+    brakeG: 1.7, brakeBias: 0.58,
+    audio: { pipe: 3.0, muffler: 3600, rasp: 0.65, intake: 0.4, whine: 0.7, turbo: 0.55, bov: 0.3, crackle: 0.5 },
+  },
+  {
+    id: 'jaguar_xjr9', name: 'Jaguar XJR-9', year: 1988, cls: 'groupc', price: 410000,
+    blurb: 'Seven litres of naturally aspirated V12 in a Kevlar tub. Instant response and a howl you hear across the circuit.',
+    mass: 880, weightFront: 0.42, cogHeight: 0.33,
+    engine: { layout: 'v12', disp: 7.0, idle: 1000, limiter: 7500, shiftUp: 7200, inertia: 0.12,
+      curve: [[0, 380], [1500, 560], [3000, 690], [4500, 790], [5500, 820], [6500, 800], [7000, 770], [7500, 700]], fric0: 22, fric1: 11 },
+    gearbox: { ratios: [2.35, 1.7, 1.33, 1.1, 0.94], reverse: 3.0, final: 3.3, shiftTime: 0.17, type: 'manual', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 90, lock: 0.4 } },
+    susp: { freqF: 2.9, freqR: 3.1, dampF: 0.55, dampR: 0.55, bump: 0.05, droop: 0.06, arbF: 38000, arbR: 30000, rcF: 0.04, rcR: 0.07 },
+    steer: { lock: 22 }, tyres: { type: 'slick', options: ['slick'], grip: 0.98 },
+    aero: { cd: 0.52, area: 1.9, clF: 0.9, clR: 1.3 },
+    brakeG: 1.7, brakeBias: 0.58,
+    audio: { pipe: 2.8, muffler: 4400, rasp: 0.6, intake: 0.7, whine: 0.7, turbo: 0, bov: 0, crackle: 0.4 },
+  },
+  {
+    id: 'mazda_787b', name: 'Mazda 787B', year: 1991, cls: 'groupc', price: 380000,
+    blurb: 'Four rotors, no turbos and a lower weight limit than the piston cars. Screams past nine thousand.',
+    mass: 830, weightFront: 0.43, cogHeight: 0.32,
+    engine: { layout: 'rotary4', disp: 2.6, idle: 1800, limiter: 9500, shiftUp: 9200, inertia: 0.07,
+      curve: [[0, 250], [2000, 350], [4000, 480], [5500, 570], [6500, 608], [7500, 600], [8500, 575], [9000, 553], [9600, 500]], fric0: 14, fric1: 8 },
+    gearbox: { ratios: [2.5, 1.79, 1.4, 1.15, 0.97], reverse: 3.0, final: 3.55, shiftTime: 0.16, type: 'manual', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 80, lock: 0.4 } },
+    susp: { freqF: 3.0, freqR: 3.2, dampF: 0.55, dampR: 0.55, bump: 0.05, droop: 0.06, arbF: 38000, arbR: 29000, rcF: 0.04, rcR: 0.07 },
+    steer: { lock: 22 }, tyres: { type: 'slick', options: ['slick'], grip: 0.98 },
+    aero: { cd: 0.55, area: 1.85, clF: 1.0, clR: 1.4 },
+    brakeG: 1.75, brakeBias: 0.58,
+    audio: { pipe: 2.0, muffler: 5000, rasp: 0.85, intake: 0.6, whine: 0.6, turbo: 0, bov: 0, crackle: 0.7 },
+  },
+  {
+    id: 'nissan_r89c', name: 'Nissan R89C', year: 1989, cls: 'groupc', price: 400000,
+    blurb: 'A Lola-built chassis around a 3.5 twin-turbo V8. The most power in the field, and the most lag.',
+    mass: 900, weightFront: 0.41, cogHeight: 0.33,
+    engine: { layout: 'v8', disp: 3.5, idle: 1200, limiter: 8000, shiftUp: 7700, inertia: 0.09,
+      curve: [[0, 300], [2000, 420], [3500, 650], [4500, 790], [5500, 820], [6500, 800], [7600, 740], [8000, 690]],
+      turbo: { share: 0.58, lag: 0.55, spool: 3200, full: 4600 }, fric0: 18, fric1: 9 },
+    gearbox: { ratios: [2.38, 1.7, 1.33, 1.1, 0.94], reverse: 3.0, final: 3.3, shiftTime: 0.16, type: 'manual', straightCut: true },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 100, lock: 0.45 } },
+    susp: { freqF: 2.9, freqR: 3.1, dampF: 0.56, dampR: 0.56, bump: 0.05, droop: 0.06, arbF: 40000, arbR: 30000, rcF: 0.04, rcR: 0.07 },
+    steer: { lock: 22 }, tyres: { type: 'slick', options: ['slick'], grip: 0.98 },
+    aero: { cd: 0.55, area: 1.85, clF: 0.9, clR: 1.3 },
+    brakeG: 1.7, brakeBias: 0.58,
+    audio: { pipe: 2.8, muffler: 3800, rasp: 0.7, intake: 0.4, whine: 0.7, turbo: 0.65, bov: 0.5, crackle: 0.6 },
+  },
+  // ---- hypercars
+  {
+    id: 'mclaren_f1', name: 'McLaren F1', year: 1993, cls: 'hyper', price: 480000,
+    blurb: 'Central driving seat, a gold-lined engine bay and a 6.1 V12. No turbos, no servo brakes, no traction control.',
+    mass: 1200, weightFront: 0.42, cogHeight: 0.42,
+    engine: { layout: 'v12', disp: 6.1, idle: 800, limiter: 7500, shiftUp: 7300, inertia: 0.13,
+      curve: [[0, 300], [1000, 420], [2500, 520], [4000, 600], [5600, 651], [6500, 640], [7400, 600], [7600, 560]], fric0: 18, fric1: 9 },
+    gearbox: { ratios: [3.23, 2.19, 1.71, 1.39, 1.16, 0.93], reverse: 2.9, final: 2.37, shiftTime: 0.22, type: 'manual' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 40, lock: 0.3 } },
+    susp: { freqF: 1.6, freqR: 1.75, dampF: 0.38, dampR: 0.38, bump: 0.08, droop: 0.1, arbF: 22000, arbR: 14000, rcF: 0.06, rcR: 0.1 },
+    steer: { lock: 30 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.0 },
+    aero: { cd: 0.32, area: 1.79, clF: 0.04, clR: 0.1 },
+    brakeG: 1.2, brakeBias: 0.62,
+    audio: { pipe: 2.6, muffler: 3800, rasp: 0.55, intake: 0.85, whine: 0.25, turbo: 0, bov: 0, crackle: 0.35 },
+  },
+  {
+    id: 'laferrari', name: 'Ferrari LaFerrari', year: 2014, cls: 'hyper', price: 820000,
+    blurb: 'A 9250 rpm V12 with an electric motor on the gearbox filling every gap in the torque curve.',
+    mass: 1500, weightFront: 0.41, cogHeight: 0.38,
+    engine: { layout: 'v12', disp: 6.3, idle: 1000, limiter: 9250, shiftUp: 9000, inertia: 0.1,
+      curve: [[0, 500], [1000, 650], [2500, 820], [4000, 860], [5500, 900], [6750, 920], [8000, 840], [9000, 762], [9250, 720]], fric0: 20, fric1: 10 },
+    gearbox: { ratios: [3.08, 2.19, 1.63, 1.29, 1.03, 0.84, 0.69], reverse: 2.9, final: 4.44, shiftTime: 0.04, type: 'dct' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 60, lock: 0.4 } },
+    susp: { freqF: 1.8, freqR: 1.95, dampF: 0.42, dampR: 0.42, bump: 0.07, droop: 0.08, arbF: 26000, arbR: 18000, rcF: 0.05, rcR: 0.09 },
+    steer: { lock: 30 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.06 },
+    aero: { cd: 0.34, area: 1.9, clF: 0.12, clR: 0.22 },
+    brakeG: 1.45, brakeBias: 0.6,
+    audio: { pipe: 2.2, muffler: 4600, rasp: 0.7, intake: 0.8, whine: 0.35, turbo: 0, bov: 0, crackle: 0.5, electric: 0.6 },
+  },
+  {
+    id: 'porsche_918', name: 'Porsche 918 Spyder', year: 2015, cls: 'hyper', price: 760000,
+    blurb: 'A race-derived flat-plane V8 and a motor on each axle. The front motor gives it drive at all four corners.',
+    mass: 1675, weightFront: 0.43, cogHeight: 0.38,
+    engine: { layout: 'v8flat', disp: 4.6, idle: 1000, limiter: 9150, shiftUp: 8900, inertia: 0.08,
+      curve: [[0, 600], [1000, 700], [2500, 720], [4000, 740], [5500, 720], [6600, 700], [7500, 670], [8700, 600], [9150, 540]], fric0: 18, fric1: 9 },
+    gearbox: { ratios: [3.91, 2.29, 1.65, 1.3, 1.08, 0.88, 0.75], reverse: 3.4, final: 3.33, shiftTime: 0.04, type: 'dct' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 60, lock: 0.4 } },
+    hybrid: { torque: 1800, kw: 95, minSpeed: 0, maxSpeed: 73 },
+    susp: { freqF: 1.85, freqR: 2.0, dampF: 0.42, dampR: 0.42, bump: 0.07, droop: 0.08, arbF: 26000, arbR: 18000, rcF: 0.05, rcR: 0.09 },
+    steer: { lock: 30 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.06 },
+    aero: { cd: 0.35, area: 1.95, clF: 0.1, clR: 0.2 },
+    brakeG: 1.45, brakeBias: 0.6,
+    audio: { pipe: 2.0, muffler: 5200, rasp: 0.8, intake: 0.6, whine: 0.3, turbo: 0, bov: 0, crackle: 0.5, electric: 0.8 },
+  },
+  {
+    id: 'mclaren_p1', name: 'McLaren P1', year: 2014, cls: 'hyper', price: 790000,
+    blurb: 'Twin-turbo V8 with electric torque fill, an active rear wing and six hundred kilos of downforce in race mode.',
+    mass: 1490, weightFront: 0.42, cogHeight: 0.37,
+    engine: { layout: 'v8flat', disp: 3.8, idle: 900, limiter: 8300, shiftUp: 8000, inertia: 0.09,
+      curve: [[0, 500], [1000, 650], [2500, 820], [4000, 900], [5500, 900], [6500, 890], [7300, 860], [7900, 780], [8300, 700]],
+      turbo: { share: 0.35, lag: 0.25, spool: 2500, full: 3800 }, fric0: 18, fric1: 9 },
+    gearbox: { ratios: [3.2, 2.32, 1.82, 1.48, 1.22, 1.02, 0.86], reverse: 2.9, final: 3.31, shiftTime: 0.04, type: 'dct' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 60, lock: 0.4 } },
+    susp: { freqF: 2.1, freqR: 2.2, dampF: 0.45, dampR: 0.45, bump: 0.06, droop: 0.07, arbF: 28000, arbR: 20000, rcF: 0.05, rcR: 0.09 },
+    steer: { lock: 30 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.08 },
+    aero: { cd: 0.4, area: 1.9, clF: 0.38, clR: 0.62 },
+    brakeG: 1.55, brakeBias: 0.6,
+    audio: { pipe: 2.4, muffler: 4400, rasp: 0.7, intake: 0.5, whine: 0.35, turbo: 0.6, bov: 0.5, crackle: 0.6, electric: 0.6 },
+  },
+  {
+    id: 'jesko', name: 'Koenigsegg Jesko', year: 2020, cls: 'hyper', price: 1250000,
+    blurb: 'Sixteen hundred horsepower on E85 from a flat-plane twin-turbo V8, through a nine-speed multi-clutch gearbox.',
+    mass: 1420, weightFront: 0.4, cogHeight: 0.36,
+    engine: { layout: 'v8flat', disp: 5.0, idle: 900, limiter: 8500, shiftUp: 8200, inertia: 0.08,
+      curve: [[0, 600], [1000, 800], [2500, 1150], [3500, 1350], [5100, 1500], [6000, 1490], [7000, 1470], [7800, 1460], [8500, 1300]],
+      turbo: { share: 0.4, lag: 0.25, spool: 2800, full: 4000 }, fric0: 22, fric1: 11 },
+    gearbox: { ratios: [3.5, 2.6, 2.05, 1.68, 1.4, 1.19, 1.03, 0.9, 0.8], reverse: 3.2, final: 3.0, shiftTime: 0.03, type: 'dct' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 80, lock: 0.45 } },
+    susp: { freqF: 2.3, freqR: 2.4, dampF: 0.46, dampR: 0.46, bump: 0.06, droop: 0.07, arbF: 30000, arbR: 22000, rcF: 0.05, rcR: 0.09 },
+    steer: { lock: 28 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.1 },
+    aero: { cd: 0.5, area: 1.95, clF: 0.55, clR: 0.89 },
+    brakeG: 1.6, brakeBias: 0.6,
+    audio: { pipe: 2.8, muffler: 4200, rasp: 0.8, intake: 0.5, whine: 0.4, turbo: 0.7, bov: 0.4, crackle: 0.7 },
+  },
+  {
+    id: 'chiron_ss', name: 'Bugatti Chiron Super Sport', year: 2022, cls: 'hyper', price: 1400000,
+    blurb: 'An eight-litre W16 with four turbochargers and all-wheel drive. Two tonnes, and still the fastest in a straight line.',
+    mass: 1995, weightFront: 0.43, cogHeight: 0.43,
+    engine: { layout: 'w16', disp: 8.0, idle: 750, limiter: 7100, shiftUp: 6900, inertia: 0.22,
+      curve: [[0, 700], [1000, 900], [2000, 1450], [2250, 1600], [4000, 1600], [6000, 1600], [7000, 1600], [7100, 1580], [7400, 1400]],
+      turbo: { share: 0.45, lag: 0.4, spool: 1800, full: 2600 }, fric0: 30, fric1: 14 },
+    gearbox: { ratios: [3.53, 2.27, 1.71, 1.31, 1.03, 0.84, 0.68], reverse: 3.2, final: 3.2, shiftTime: 0.05, type: 'dct' },
+    drive: 'AWD', diffs: { split: 0.4, center: { type: 'lsd', preload: 100, lock: 0.5 }, front: { type: 'open' }, rear: { type: 'lsd', preload: 80, lock: 0.45 } },
+    susp: { freqF: 1.7, freqR: 1.85, dampF: 0.42, dampR: 0.42, bump: 0.07, droop: 0.08, arbF: 30000, arbR: 22000, rcF: 0.06, rcR: 0.1 },
+    steer: { lock: 30 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.04 },
+    aero: { cd: 0.35, area: 2.07, clF: 0.06, clR: 0.14 },
+    brakeG: 1.45, brakeBias: 0.6,
+    audio: { pipe: 3.2, muffler: 2600, rasp: 0.4, intake: 0.5, whine: 0.4, turbo: 0.9, bov: 0.8, crackle: 0.2 },
+  },
+  {
+    id: 'valkyrie', name: 'Aston Martin Valkyrie Spider', year: 2022, cls: 'hyper', price: 1500000,
+    blurb: 'A Cosworth V12 that revs past eleven thousand, a hybrid boost and a floor shaped like a race car.',
+    mass: 1300, weightFront: 0.42, cogHeight: 0.32,
+    engine: { layout: 'v12', disp: 6.5, idle: 1200, limiter: 11100, shiftUp: 10900, inertia: 0.07,
+      curve: [[0, 450], [1500, 600], [3000, 700], [5000, 790], [7000, 860], [8500, 850], [9500, 800], [10500, 750], [11100, 690]], fric0: 20, fric1: 10 },
+    gearbox: { ratios: [3.0, 2.24, 1.79, 1.48, 1.26, 1.09, 0.96], reverse: 3.0, final: 3.5, shiftTime: 0.06, type: 'sequential' },
+    drive: 'RWD', diffs: { rear: { type: 'lsd', preload: 80, lock: 0.45 } },
+    susp: { freqF: 2.8, freqR: 3.0, dampF: 0.5, dampR: 0.5, bump: 0.05, droop: 0.06, arbF: 36000, arbR: 28000, rcF: 0.04, rcR: 0.08 },
+    steer: { lock: 24 }, tyres: { type: 'sport', options: ['sport', 'road'], grip: 1.12 },
+    aero: { cd: 0.6, area: 1.85, clF: 0.85, clR: 1.33 },
+    brakeG: 1.75, brakeBias: 0.58,
+    audio: { pipe: 1.8, muffler: 6000, rasp: 0.85, intake: 0.9, whine: 0.6, turbo: 0, bov: 0, crackle: 0.5, electric: 0.5 },
+  },
 ];
 
 export const CAR_BY_ID = Object.fromEntries(CARS.map(c => [c.id, c]));
@@ -307,9 +487,24 @@ export function geoFromMeta(meta) {
 
 // Rough performance index used to group cars for events (higher = quicker).
 export function perfIndex(car) {
-  const peak = Math.max(...car.engine.curve.map(([rpm, t]) => rpm * t)) * 2 * Math.PI / 60 / 1000; // kW
+  const peak = Math.max(...car.engine.curve.map(([rpm, t]) => rpm * t)) * 2 * Math.PI / 60 / 1000 + (car.hybrid ? (car.hybrid.kw ?? 120) * 0.6 : 0); // kW
   const pw = peak / car.mass * 1000;
   const aero = (car.aero.clF + car.aero.clR) * 40;
   const g = { road: 0, vintage: -10, sport: 15, gravel: 5, offroad: 0, slick: 40 }[car.tyres.type] || 0;
   return Math.round(pw * 1.6 + aero + g + 80);
+}
+
+// Paint for AI cars. Racing cars run their real livery first and hue-shifted versions
+// of it after that; hypercars get solid colours (a hue shift does nothing to silver).
+const HYPER_PAINT = ['#b3121b', '#e8590c', '#f2b705', '#0b5d3b', '#0d3b8c', '#1b87c9', '#4a1f7a', '#ecebe6', '#1a1b1e', '#8d9298'];
+export function aiPaint(carId, nth, k = Math.random()) {
+  const cls = CAR_BY_ID[carId]?.cls;
+  if (cls === 'hyper') return { color: HYPER_PAINT[Math.floor(k * HYPER_PAINT.length + nth * 3) % HYPER_PAINT.length] };
+  if (cls === 'groupc' || cls === 'prototype') return nth === 0 ? {} : { hue: (nth * 0.31) % 1, sat: 0.9 };
+  return { hue: (0.05 + k * 0.9) % 1, sat: 0.85 + k * 0.3 };
+}
+// paints for a whole grid: list of car ids in, list of paints out; `taken` = the player's car
+export function gridPaints(ids, rnd = Math.random, taken = null) {
+  const seen = taken ? { [taken]: 1 } : {};
+  return ids.map(id => { const n = seen[id] || 0; seen[id] = n + 1; return aiPaint(id, n, rnd()); });
 }

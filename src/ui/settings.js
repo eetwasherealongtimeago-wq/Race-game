@@ -1,13 +1,28 @@
 // Settings: driving aids, controls (keys, pads, wheels and pedals, mouse), display,
 // sound and gameplay. Changes apply at once and are saved.
-import { ACTIONS, ACTION_NAMES, DEFAULT_KEYS, DEFAULT_PAD, describeKey, describePad } from '../game/input.js';
+import { ACTIONS, ACTION_NAMES, GEAR_ACTIONS, DEFAULT_KEYS, DEFAULT_PAD, describeKey, describePad, padInfo } from '../game/input.js';
 import { DIFFICULTY } from '../game/store.js';
 import { QUALITY } from '../app.js';
 import { esc, seg, slider, wire } from './dom.js';
 
 const ONOFF = [['1', 'On'], ['0', 'Off']];
+const rangeFmt = v => v ? v + '°' : 'Off';
 const AIDS = [['abs', 'Anti-lock brakes'], ['tcs', 'Traction control'], ['esc', 'Stability control'], ['steerAssist', 'Steering assistance'], ['autoGear', 'Automatic gearbox'], ['autoClutch', 'Automatic clutch']];
 const PAD_ACTIONS = ['steer', 'throttle', 'brake', 'clutch', 'handbrake', 'shiftUp', 'shiftDown', 'camera', 'lookBack', 'reset', 'pause'];
+const OPTIONAL = new Set(['clutch', 'handbrake', 'lookBack', ...GEAR_ACTIONS]);
+const FAMILY = { playstation: 'PlayStation layout', xbox: 'Xbox layout', switch: 'Switch layout', wheel: 'Wheel', generic: 'Controller' };
+// guided set-up for a wheel, pedals and paddles; optional steps can be skipped
+const WHEEL_STEPS = [
+  ['steer', 'steer', 'Turn the wheel a quarter turn to the right'],
+  ['throttle', 'axis', 'Press the throttle pedal all the way down'],
+  ['brake', 'axis', 'Press the brake pedal'],
+  ['clutch', 'axis', 'Press the clutch pedal, or skip if you have none'],
+  ['shiftUp', 'button', 'Pull the upshift paddle'],
+  ['shiftDown', 'button', 'Pull the downshift paddle'],
+  ['handbrake', 'axis', 'Pull the handbrake, or skip if you have none'],
+];
+const learnKind = a => a === 'steer' ? 'steer' : /throttle|brake|clutch|handbrake/.test(a) ? 'axis' : 'button';
+const learnPrompt = a => a === 'steer' ? 'Turn the wheel or stick to the right…' : /throttle|brake|clutch/.test(a) ? 'Press the pedal or trigger…' : a.startsWith('gear') ? 'Select the gear…' : 'Press a button…';
 
 export function settingsScreen(M, p) {
   const S = M.settings, app = M.app;
@@ -17,17 +32,46 @@ export function settingsScreen(M, p) {
   if (tab === 'aids') {
     body = AIDS.map(([k, l]) => `<div class="row"><span>${l}</span>${seg('aid.' + k, ONOFF, S.assists[k] ? '1' : '0')}</div>`).join('') +
       '<p class="note">Aids apply from your next session. The cars are fully simulated either way; aids only help you drive them.</p>';
+  } else if (tab === 'controls' && p.wizard != null) {
+    const [a, , text] = WHEEL_STEPS[p.wizard];
+    body = `<h3>Wheel set-up</h3><p class="note">Step ${p.wizard + 1} of ${WHEEL_STEPS.length}</p>
+      <div class="wizard"><b>${esc(text)}</b><span>${esc(ACTION_NAMES[a])}</span></div>
+      <div class="actions"><button class="btn ghost" data-act="wskip">${OPTIONAL.has(a) ? 'Skip' : 'Skip this step'}</button><button class="btn ghost" data-act="wstop">Stop set-up</button></div>`;
   } else if (tab === 'controls') {
-    const pad = app.input.pad();
-    body = `<h3>Keyboard</h3><div class="binds">${ACTIONS.map(a => `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-key="${a}">${esc((C.keys[a] || []).map(describeKey).join(' / ') || '—')}</button></div>`).join('')}</div>
-      <h3>Gamepad, wheel and pedals</h3>
-      <p class="note">${pad ? `Using ${esc(pad.id.slice(0, 60))}` : 'Connect a controller or wheel and press any button on it.'}</p>
-      <div class="binds">${PAD_ACTIONS.map(a => `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-pad="${a}" ${pad ? '' : 'disabled'}>${esc(describePad(C.pad[a], !pad || pad.mapping === 'standard'))}</button></div>`).join('')}</div>
-      ${slider('deadzone', C.deadzone, 0, 0.25, 0.01, 'Steering dead zone', v => Math.round(v * 100) + '%')}
-      ${slider('steerLinearity', C.steerLinearity, 1, 2.5, 0.05, 'Steering linearity', v => v.toFixed(2))}
+    const pads = app.input.pads(), infos = pads.map(padInfo);
+    const byId = Object.fromEntries(infos.map(i => [i.id, i]));
+    const def = padInfo(app.input.pad());
+    const famOf = b => b?.dev ? byId[b.dev]?.family ?? false : def?.standard === false ? false : def?.family ?? 'xbox';
+    const devName = b => b?.dev ? (byId[b.dev]?.name ?? 'Device not connected') : '';
+    const bindRow = a => {
+      const b = C.pad[a];
+      const label = describePad(b, famOf(b));
+      return `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-pad="${a}" ${pads.length ? '' : 'disabled'}>${esc(label)}${b?.dev && pads.length > 1 ? `<small>${esc(devName(b))}</small>` : ''}</button>${b && OPTIONAL.has(a) ? `<button class="clr" data-clear="${a}" aria-label="Clear ${esc(ACTION_NAMES[a])}">×</button>` : ''}</div>`;
+    };
+    const wheel = infos.find(i => i.family === 'wheel');
+    body = `<h3>Devices</h3>
+      ${pads.length ? `<ul class="devices">${infos.map(i => `<li><b>${esc(i.name)}</b><span>${FAMILY[i.family]}${i.standard ? '' : ' · raw mapping'}</span></li>`).join('')}</ul>`
+        : '<p class="note">Connect a controller, wheel or pedals and press any button on it. Browsers only report a controller after a button press.</p>'}
+      ${wheel ? `<button class="btn" data-act="wizard">Set up ${esc(wheel.name)}</button>` : ''}
+      <h3>Keyboard</h3><div class="binds">${ACTIONS.map(a => `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-key="${a}">${esc((C.keys[a] || []).map(describeKey).join(' / ') || '—')}</button></div>`).join('')}</div>
+      <h3>Controller, wheel and pedals</h3>
+      <div class="binds">${PAD_ACTIONS.map(bindRow).join('')}</div>
+      <h3>H-pattern shifter</h3>
+      <p class="note">Bind each gate to drive with a shifter: a held gate selects that gear and the centre is neutral. Works with the gearbox aid off.</p>
+      <div class="binds">${GEAR_ACTIONS.map(bindRow).join('')}</div>
+      <h3>Steering and feedback</h3>
+      ${slider('deadzone', C.deadzone, 0, 0.25, 0.01, 'Stick dead zone', v => Math.round(v * 100) + '%')}
+      ${slider('steerLinearity', C.steerLinearity, 1, 2.5, 0.05, 'Stick linearity', v => v.toFixed(2))}
       ${slider('steerSensitivity', C.steerSensitivity, 0.5, 1.5, 0.05, 'Steering sensitivity', v => Math.round(v * 100) + '%')}
+      ${slider('wheelRange', C.wheelRange ?? 0, 0, 1080, 90, 'Wheel rotation', rangeFmt)}
+      <p class="note">Set this to your wheel's rotation to match each car's own steering lock; off uses the full range for every car.</p>
+      ${slider('vibration', C.vibration ?? 0.7, 0, 1, 0.05, 'Vibration', v => v ? Math.round(v * 100) + '%' : 'Off')}
       <div class="row"><span>Mouse steering</span>${seg('mouseSteer', ONOFF, C.mouseSteer ? '1' : '0')}</div>
       <p class="note">With mouse steering on, move the mouse sideways to steer; left button accelerates, right button brakes, wheel changes gear.</p>
+      ${app.hasTouch ? `<h3>Touch screen</h3>
+      <div class="row"><span>Steering</span>${seg('touchSteer', [['drag', 'Drag'], ['buttons', 'Buttons']], C.touchSteer || 'drag')}</div>
+      <div class="row"><span>Pedals on the</span>${seg('touchSide', [['right', 'Right'], ['left', 'Left']], C.touchSide || 'right')}</div>
+      <div class="row"><span>Control size</span>${seg('touchSize', [['0.85', 'Small'], ['1', 'Medium'], ['1.2', 'Large']], String(C.touchSize || 1))}</div>` : ''}
       <button class="btn ghost" data-act="defaults">Restore default controls</button>`;
   } else if (tab === 'display') {
     body = `<div class="row"><span>Graphics</span>${seg('quality', [['auto', 'Automatic'], ...Object.entries(QUALITY).map(([k, q]) => [k, q.name])], S.quality)}</div>
@@ -50,17 +94,27 @@ export function settingsScreen(M, p) {
       <div class="tabbody">${body}</div>
     </div>`, { offset: 0.27, zoom: 1.45 });
   const save = () => M.store.save();
+  // poll for controllers appearing or disappearing while this tab is open
+  clearInterval(M._padWatch);
+  if (tab === 'controls' && p.wizard == null) {
+    const sig = () => app.input.pads().map(q => q.id).join('|');
+    let last = sig();
+    M._padWatch = setInterval(() => { if (!main.isConnected) { clearInterval(M._padWatch); return; } if (app.input.learning) return; const n = sig(); if (n !== last) { last = n; M.render(); } }, 700);
+  }
   wire(main, (k, v) => {
-    if (k === 'tab') { p.tab = v; M.render(); return; }
+    if (k === 'tab') { if (p.wizard != null) { p.wizRun = null; p.wizard = null; app.input.cancelLearn?.(); } p.tab = v; M.render(); return; }
     if (k.startsWith('aid.')) S.assists[k.slice(4)] = v === '1';
     else if (k.startsWith('vol.')) { S.volume[k.slice(4)] = +v; app.audio?.setVolumes(S.volume); }
-    else if (k in C) C[k] = k === 'mouseSteer' ? v === '1' : +v;
+    else if (k === 'touchSteer' || k === 'touchSide') { C[k] = v; app.touch?.apply(); }
+    else if (k === 'touchSize') { C[k] = +v; app.touch?.apply(); }
+    else if (k in C || k === 'wheelRange' || k === 'vibration') C[k] = k === 'mouseSteer' ? v === '1' : +v;
     else if (k === 'hud' || k === 'ghost') S[k] = v === '1';
     else if (k === 'fov') S.fov = +v;
     else S[k] = v;
     if (k === 'quality' && !app.session) app.applyQuality();
     save();
-  }, { deadzone: v => Math.round(v * 100) + '%', steerLinearity: v => v.toFixed(2), steerSensitivity: v => Math.round(v * 100) + '%', fov: v => v + '°', 'vol.master': v => Math.round(v * 100) + '%', 'vol.engine': v => Math.round(v * 100) + '%', 'vol.effects': v => Math.round(v * 100) + '%', 'vol.ambience': v => Math.round(v * 100) + '%', 'vol.codriver': v => Math.round(v * 100) + '%' });
+    if (k === 'vibration' && +v > 0) app.input.rumble(0.6, 0.6);
+  }, { wheelRange: rangeFmt, vibration: v => v ? Math.round(v * 100) + '%' : 'Off', deadzone: v => Math.round(v * 100) + '%', steerLinearity: v => v.toFixed(2), steerSensitivity: v => Math.round(v * 100) + '%', fov: v => v + '°', 'vol.master': v => Math.round(v * 100) + '%', 'vol.engine': v => Math.round(v * 100) + '%', 'vol.effects': v => Math.round(v * 100) + '%', 'vol.ambience': v => Math.round(v * 100) + '%', 'vol.codriver': v => Math.round(v * 100) + '%' });
   main.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', async () => {
     b.textContent = 'Press a key…'; b.classList.add('wait');
     const code = await app.input.learnBinding('key');
@@ -69,13 +123,31 @@ export function settingsScreen(M, p) {
   }));
   main.querySelectorAll('[data-pad]').forEach(b => b.addEventListener('click', async () => {
     const a = b.dataset.pad;
-    b.textContent = a === 'steer' ? 'Turn the wheel or stick to the right…' : /throttle|brake|clutch/.test(a) ? 'Press the pedal or trigger…' : 'Press a button…';
+    b.textContent = learnPrompt(a);
     b.classList.add('wait');
-    const r = await app.input.learnBinding(a === 'steer' ? 'steer' : /throttle|brake|clutch/.test(a) ? 'axis' : 'button');
+    const r = await app.input.learnBinding(learnKind(a), a);
     if (r) C.pad[a] = r;
     save(); M.render();
   }));
-  main.querySelector('[data-act=defaults]')?.addEventListener('click', () => { C.keys = structuredClone(DEFAULT_KEYS); C.pad = structuredClone(DEFAULT_PAD); Object.assign(C, { deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false }); save(); M.render(); });
+  main.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => { delete C.pad[b.dataset.clear]; save(); M.render(); }));
+  main.querySelector('[data-act=defaults]')?.addEventListener('click', () => { C.keys = structuredClone(DEFAULT_KEYS); C.pad = structuredClone(DEFAULT_PAD); Object.assign(C, { deadzone: 0.06, steerLinearity: 1.3, steerSensitivity: 1, mouseSteer: false, wheelRange: 0, vibration: 0.7 }); save(); M.render(); });
+  // wheel set-up: learn each control in turn
+  main.querySelector('[data-act=wizard]')?.addEventListener('click', async () => {
+    const run = p.wizRun = {};
+    for (let i = 0; i < WHEEL_STEPS.length; i++) {
+      if (p.wizRun !== run) return;
+      p.wizard = i; M.render();
+      const [a, kind] = WHEEL_STEPS[i];
+      const r = await app.input.learnBinding(kind, a);
+      if (p.wizRun !== run) return;
+      if (r) C.pad[a] = r;
+    }
+    p.wizard = null; p.wizRun = null;
+    if ((C.wheelRange ?? 0) === 0) C.wheelRange = 900;
+    save(); M.render(); M.toast('Wheel set up');
+  });
+  main.querySelector('[data-act=wskip]')?.addEventListener('click', () => app.input.cancelLearn?.());
+  main.querySelector('[data-act=wstop]')?.addEventListener('click', () => { p.wizRun = null; p.wizard = null; app.input.cancelLearn?.(); save(); M.render(); });
   main.querySelector('[data-act=wipe]')?.addEventListener('click', e => {
     const b = e.currentTarget;
     if (!b.dataset.confirm) { b.dataset.confirm = 1; b.textContent = 'Confirm: erase cars, credits and records'; return; }

@@ -125,6 +125,14 @@ export class Drivetrain {
     this.shiftTimer = this.g.shiftTime;
     return true;
   }
+  // H-pattern shifter: neutral is immediate; a gate engages after a short shift
+  selectGear(n) {
+    if (n < -1 || n > this.gears || n === this.gear) return;
+    if (n === 0) { if (this.gear !== 0) this.lastGear = this.gear; this.gear = 0; this.shiftDir = 0; this.shiftTimer = 0; return; }
+    if (this.shiftTimer > 0) return;
+    const from = this.gear || this.lastGear || 1;
+    this.gear = n; this.shiftDir = n > from ? 1 : -1; this.shiftTimer = this.g.shiftTime * 0.5;
+  }
   setGear(n) {
     if (n === this.gear) return;
     this.gear = n; this.shiftDir = 0; this.shiftTimer = this.g.shiftTime * 0.6;
@@ -210,10 +218,12 @@ export class Drivetrain {
     visc(FL, FR, this.spec.diffs.front); visc(RL, RR, this.spec.diffs.rear);
     // hybrid front axle (electric): pushes torque into front wheels
     if (this.spec.hybrid && this.layout === 'RWD') {
-      const v = this.speedEst || 0;
-      const on = thr > 0.6 && v > this.spec.hybrid.minSpeed ? 1 : 0;
+      const h = this.spec.hybrid, v = this.speedEst || 0;
+      const on = thr > 0.6 && v > (h.minSpeed ?? 0) && v < (h.maxSpeed ?? 1e9) ? 1 : 0;
       this.electric += (on - this.electric) * Math.min(1, dt * 6);
-      const t = this.electric * this.spec.hybrid.torque * thr;
+      // constant torque until the motor reaches its power limit
+      const w = Math.max(1, (Math.abs(FL.w) + Math.abs(FR.w)) / 2);
+      const t = this.electric * thr * Math.min(h.torque, (h.kw ?? 120) * 1000 / w);
       FL.T += t * 0.5; FR.T += t * 0.5;
     }
 
