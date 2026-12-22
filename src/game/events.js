@@ -33,7 +33,7 @@ export class EventRunner {
       player: { ...d.player, damage: this.damage, name: d.player.name || 'You' },
       difficulty: DIFFICULTY[s.difficulty]?.pace ?? 0.95,
       title: this.title(), subtitle: this.subtitle(), stageIndex: this.stage,
-      seed: (d.seed || 1) + this.stage * 977,
+      seed: (d.seed || 1) + this.stage * 977, bot: this.app.test?.bot || undefined,
     };
     if (d.kind === 'race') cfg.field = d.field;
     if (d.kind === 'rally') cfg.rivals = d.rivals;

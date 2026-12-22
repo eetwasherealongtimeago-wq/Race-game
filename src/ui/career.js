@@ -83,7 +83,7 @@ export function careerScreens(M) {
           <div><b>${Math.round((st.topSpeed || 0) * (kmh ? 3.6 : 2.23694))}</b><span>top ${kmh ? 'km/h' : 'mph'}</span></div><div><b>${money(st.credits || 0)}</b><span>prize money</span></div>
         </div>
         ${rows.length ? `<table><thead><tr><th>Where</th><th>Car</th><th>Best</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.where)}</td><td>${esc(r.car)}</td><td>${fmt(r.time)} <small>${r.kind === 'stage' ? 'stage' : 'lap'}</small></td></tr>`).join('')}</tbody></table>` : '<p class="note">Your best laps and stage times will be listed here.</p>'}
-      </div>`, { offset: 0.42 });
+      </div>`, { offset: 0.27, zoom: 1.45 });
   }
 
   return { career, champ, records };

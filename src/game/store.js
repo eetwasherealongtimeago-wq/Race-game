@@ -22,6 +22,8 @@ const merge = (a, b) => {
 };
 
 const read = k => { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+const assignDeep = (t, src) => { for (const k of Object.keys(src)) { if (isObj(t[k]) && isObj(src[k])) assignDeep(t[k], src[k]); else t[k] = src[k]; } return t; };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 
 export function loadSettings() { return merge(structuredClone(DEFAULT_SETTINGS), read(SKEY) || {}); }
@@ -42,23 +44,34 @@ export class Store {
     this._t = null;
   }
 
-  // optional per-user persistence through the page's database capability
+  // Per-person saves through the page's database when it is available; local storage
+  // otherwise and as a cache. Ghost laps live in documents of their own to keep the
+  // profile small. Nothing is written remotely until a read has answered.
   async connect() {
     try {
-      const claude = globalThis.claude;
-      const db = claude?.use ? await claude.use('db') : null;
-      const user = claude?.use ? await claude.use('user') : null;
+      const use = globalThis.claude?.use;
+      if (!use) return;
+      const [db, user] = await Promise.all([use('db'), use('user')]);
       if (!db || !user) return;
-      const me = await (user.me?.() ?? user.get?.());
-      const id = me?.id;
+      const id = await user.id();
       if (!id) return;
-      this.remote = { db, path: 'data/users/' + id };
-      const doc = await db.get?.(this.remote.path);
-      const data = doc?.data ?? doc;
-      if (data?.profile && (data.profile.saved || 0) > (this.profile.saved || 0)) {
-        this.profile = merge(newProfile(), data.profile);
-        write(PKEY, this.profile);
+      const col = 'data/users/' + id;
+      const snaps = await Promise.race([db.collection(col).get(), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
+      if (snaps.metadata?.fromCache && !snaps.docs.length) return;
+      const docs = {};
+      for (const d of snaps.docs) docs[d.id] = d.data();
+      const P = docs.profile;
+      if (P && (P.saved || 0) > (this.profile.saved || 0)) {
+        const ghosts = {};
+        for (const [k, v] of Object.entries(docs)) if (k.startsWith('ghost_') && v?.key) ghosts[v.key] = v.g;
+        this.profile = merge(newProfile(), { ...P, ghosts });
+        if (docs.settings) assignDeep(this.settings, docs.settings); // in place: input, HUD and audio hold references
+        write(PKEY, this.profile); saveSettings(this.settings);
+        this.onRemoteLoad?.();
       }
+      const gk = Object.keys(docs).filter(k => k.startsWith('ghost_'));
+      this.remote = { db, col, synced: new Set(gk), ghostT: Object.fromEntries(gk.map(k => [k, docs[k]?.g?.t || 0])), busy: false, again: false };
+      this.flush();
     } catch (e) { this.remote = null; }
   }
 
@@ -66,10 +79,30 @@ export class Store {
     this.profile.saved = Date.now();
     write(PKEY, this.profile);
     saveSettings(this.settings);
-    if (this.remote) {
-      clearTimeout(this._t);
-      this._t = setTimeout(() => { try { this.remote.db.set?.(this.remote.path, { profile: this.profile }); } catch (e) { /* stays local */ } }, 800);
-    }
+    if (this.remote) { clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 1200); }
+  }
+
+  // one write at a time; changes made meanwhile go in the next pass
+  async flush() {
+    const R = this.remote;
+    if (!R) return;
+    if (R.busy) { R.again = true; return; }
+    R.busy = true;
+    try {
+      const { ghosts, ...profile } = this.profile;
+      await R.db.doc(R.col + '/profile').set(JSON.parse(JSON.stringify(profile)));
+      const { last, ...settings } = this.settings;
+      await R.db.doc(R.col + '/settings').set(JSON.parse(JSON.stringify(settings)));
+      const want = new Map(Object.entries(ghosts || {}).map(([k, g]) => ['ghost_' + k.replace(/[^\w-]/g, '_'), [k, g]]));
+      for (const [docId, [key, g]] of want) {
+        if (R.synced.has(docId) && (g.t || 0) <= (R.ghostT?.[docId] || 0)) continue;
+        await R.db.doc(R.col + '/' + docId).set({ key, g });
+        R.synced.add(docId); (R.ghostT ||= {})[docId] = g.t || Date.now();
+      }
+      for (const docId of [...R.synced]) if (!want.has(docId)) { await R.db.doc(R.col + '/' + docId).delete(); R.synced.delete(docId); }
+    } catch (e) { /* kept locally; retried on the next save */ }
+    R.busy = false;
+    if (R.again) { R.again = false; this.flush(); }
   }
 
   reset() {

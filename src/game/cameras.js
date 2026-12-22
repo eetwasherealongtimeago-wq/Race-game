@@ -99,11 +99,15 @@ export class CameraRig {
       if (this.reset) { this.pos.copy(want); this.vel.set(0, 0, 0); }
       else {
         // critically damped spring: stiffer on the horizontal plane, softer vertically
+        // integrated in fixed substeps so it stays stable at low frame rates
         const k = 140, c = 2 * Math.sqrt(k);
-        const ax = (want.x - this.pos.x) * k * 4 - this.vel.x * c * 2, ay = (want.y - this.pos.y) * k - this.vel.y * c, az = (want.z - this.pos.z) * k * 4 - this.vel.z * c * 2;
-        this.vel.x += ax * dt; this.vel.y += ay * dt; this.vel.z += az * dt;
-        this.pos.addScaledVector(this.vel, dt);
-        if (this.pos.distanceTo(want) > 12) this.pos.copy(want);
+        const n = Math.min(30, Math.ceil(dt / (1 / 240))), h = dt / n;
+        for (let i = 0; i < n; i++) {
+          const ax = (want.x - this.pos.x) * k * 4 - this.vel.x * c * 2, ay = (want.y - this.pos.y) * k - this.vel.y * c, az = (want.z - this.pos.z) * k * 4 - this.vel.z * c * 2;
+          this.vel.x += ax * h; this.vel.y += ay * h; this.vel.z += az * h;
+          this.pos.addScaledVector(this.vel, h);
+        }
+        if (!(this.pos.distanceTo(want) < 12)) { this.pos.copy(want); this.vel.set(0, 0, 0); }
       }
       this.look.set(P.x + ox * 3, P.y + 0.75 + (far ? 0.2 : 0), P.z + oz * 3);
       cam.position.copy(this.pos);
@@ -121,9 +125,12 @@ export class CameraRig {
       if (m === 'cockpit') {
         const g = v.gForce || _w.set(0, 0, 0);
         const tx = clamp(-g.x * 0.03, -0.06, 0.06), tz = clamp(g.z * 0.025, -0.05, 0.05);
-        this.headVel.x += ((tx - this.head.x) * 90 - this.headVel.x * 12) * dt;
-        this.headVel.z += ((tz - this.head.z) * 90 - this.headVel.z * 12) * dt;
-        this.head.addScaledVector(this.headVel, dt);
+        const n = Math.min(30, Math.ceil(dt / (1 / 240))), h = dt / n;
+        for (let i = 0; i < n; i++) {
+          this.headVel.x += ((tx - this.head.x) * 90 - this.headVel.x * 12) * h;
+          this.headVel.z += ((tz - this.head.z) * 90 - this.headVel.z * 12) * h;
+          this.head.addScaledVector(this.headVel, h);
+        }
         x += this.head.x; z += this.head.z;
       }
       toWorld(x, y, z, cam.position);

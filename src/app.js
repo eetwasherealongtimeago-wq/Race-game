@@ -42,7 +42,7 @@ export class App {
     this.state = 'menu';
     // test hooks: ?norender skips drawing, ?ts=N runs N session updates per frame at 1/60 s
     const Q = new URLSearchParams(location.search);
-    this.test = { render: !Q.has('norender'), reps: +(Q.get('ts') || 1), dt: Q.get('ts') ? 1 / 60 : undefined };
+    this.test = { bot: Q.has('bot'), render: !Q.has('norender'), reps: +(Q.get('ts') || 1), dt: Q.get('ts') ? 1 / 60 : undefined };
     this.last = performance.now();
     this.fps = 0;
     addEventListener('resize', () => this.resize());

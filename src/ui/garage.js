@@ -8,7 +8,7 @@ const PATTERNS = [[0, 'None'], [1, 'Twin stripes'], [4, 'Centre stripe'], [2, 'S
 const PAINT_COST = 400;
 
 // sliders for the setup screen: key, label, min, max, step, formatter
-const pct = v => `${v > 1 ? '+' : v < 1 ? '−' : ''}${Math.round(Math.abs(v - 1) * 100)}%`;
+const pct = v => Math.abs(v - 1) < 0.005 ? 'Standard' : `${v > 1 ? '+' : '−'}${Math.round(Math.abs(v - 1) * 100)}%`;
 const TUNE = [
   ['finalDrive', 'Final drive', 0.85, 1.15, 0.01, v => v === 1 ? 'Standard' : v > 1 ? `Shorter ${pct(v)}` : `Longer ${pct(v)}`],
   ['brakeBias', 'Brake balance', 0.5, 0.75, 0.01, v => `${Math.round(v * 100)}% front`],

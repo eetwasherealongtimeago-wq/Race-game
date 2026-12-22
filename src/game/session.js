@@ -309,6 +309,13 @@ export class Session {
     }
     for (const c of cars) {
       if (c.aiParked) { c.v.input.throttle = 0; c.v.input.brake = 1; }
+      // rally: after the flying finish, pull up at the stop control
+      if (c.finishedDrive && this.mode === 'rally') {
+        const sp = c.v.speed;
+        c.v.input.throttle = 0; c.v.input.handbrake = 0;
+        c.v.input.brake = sp > 2 ? clamp(sp / 25, 0.3, 0.75) : 0;
+        if (sp < 2) c.v.hold = true;
+      }
       c.v.step(dt);
     }
     this.col.step(this.vehicles);
@@ -335,7 +342,7 @@ export class Session {
       // going the wrong way
       const tx = t.tx[Lc.i], tz = t.tz[Lc.i];
       const along = v.vel.x * tx + v.vel.z * tz;
-      c.wrong = along < -4 ? c.wrong + dt : Math.max(0, c.wrong - dt * 2);
+      c.wrong = along < -4 && !c.finished ? c.wrong + dt : Math.max(0, c.wrong - dt * 2);
       // off track: all four wheels beyond the road edge (plus kerb)
       const edge = t.w[Lc.i] + (t.kerbW || 0) + 0.3;
       const off = Math.abs(Lc.d) - c.geo.width * 0.5 > edge;
@@ -430,6 +437,12 @@ export class Session {
       c.stageTime = this.raceTime + (this.jumped ? 10 : 0);
       const pos = this.rivals.filter(r => r.time < c.stageTime).length + 1;
       this.phase = 'finished';
+      // the car is steered to the stop control and brought to rest
+      c.finishedDrive = true;
+      if (!c.ai) {
+        c.ai = new AIDriver(c.v, this.track, this.line, { name: c.name, pace: 0.82, aggression: 0, consistency: 1, wet: 1, seed: 5 }, { wetness: this.env.wetness });
+        c.ai.hint = c.hint; c.ai.started = true; c.ai.reaction = 0; c.ai.mistakeTimer = 1e9;
+      }
       this.emit('finish', { time: c.stageTime, pos, of: this.rivals.length + 1, penalty: this.jumped ? 10 : 0 });
     }
   }

@@ -455,6 +455,7 @@ export class GameAudio {
     if (!this.ready() || !this.session || this.session !== session || !this.voices.length) return;
     const c = this.ctx, t = c.currentTime, L = c.listener;
     const cam = session.camera, cp = cam.position;
+    if (!Number.isFinite(cp.x + cp.y + cp.z)) return;
     // listener follows the camera
     if (this._camLast && dt > 0) {
       const k = Math.min(1, dt * 6);

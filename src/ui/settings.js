@@ -22,7 +22,7 @@ export function settingsScreen(M, p) {
     body = `<h3>Keyboard</h3><div class="binds">${ACTIONS.map(a => `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-key="${a}">${esc((C.keys[a] || []).map(describeKey).join(' / ') || '—')}</button></div>`).join('')}</div>
       <h3>Gamepad, wheel and pedals</h3>
       <p class="note">${pad ? `Using ${esc(pad.id.slice(0, 60))}` : 'Connect a controller or wheel and press any button on it.'}</p>
-      <div class="binds">${PAD_ACTIONS.map(a => `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-pad="${a}" ${pad ? '' : 'disabled'}>${esc(describePad(C.pad[a]))}</button></div>`).join('')}</div>
+      <div class="binds">${PAD_ACTIONS.map(a => `<div class="bind"><span>${ACTION_NAMES[a]}</span><button data-pad="${a}" ${pad ? '' : 'disabled'}>${esc(describePad(C.pad[a], !pad || pad.mapping === 'standard'))}</button></div>`).join('')}</div>
       ${slider('deadzone', C.deadzone, 0, 0.25, 0.01, 'Steering dead zone', v => Math.round(v * 100) + '%')}
       ${slider('steerLinearity', C.steerLinearity, 1, 2.5, 0.05, 'Steering linearity', v => v.toFixed(2))}
       ${slider('steerSensitivity', C.steerSensitivity, 0.5, 1.5, 0.05, 'Steering sensitivity', v => Math.round(v * 100) + '%')}
@@ -48,7 +48,7 @@ export function settingsScreen(M, p) {
     <div class="panel scroll wide">
       ${seg('tab', [['aids', 'Driving aids'], ['controls', 'Controls'], ['display', 'Display'], ['sound', 'Sound'], ['game', 'Gameplay']], tab)}
       <div class="tabbody">${body}</div>
-    </div>`, { offset: 0.42 });
+    </div>`, { offset: 0.27, zoom: 1.45 });
   const save = () => M.store.save();
   wire(main, (k, v) => {
     if (k === 'tab') { p.tab = v; M.render(); return; }
@@ -69,7 +69,7 @@ export function settingsScreen(M, p) {
   }));
   main.querySelectorAll('[data-pad]').forEach(b => b.addEventListener('click', async () => {
     const a = b.dataset.pad;
-    b.textContent = a === 'steer' ? 'Turn the wheel or move the stick…' : /throttle|brake|clutch/.test(a) ? 'Press the pedal or trigger…' : 'Press a button…';
+    b.textContent = a === 'steer' ? 'Turn the wheel or stick to the right…' : /throttle|brake|clutch/.test(a) ? 'Press the pedal or trigger…' : 'Press a button…';
     b.classList.add('wait');
     const r = await app.input.learnBinding(a === 'steer' ? 'steer' : /throttle|brake|clutch/.test(a) ? 'axis' : 'button');
     if (r) C.pad[a] = r;

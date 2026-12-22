@@ -65,13 +65,7 @@ export async function buildWorld(track, { line = null, quality = {}, onProgress 
   const terr = buildTerrain(track, ext, look, tiles, quality);
   let f = 0;
   while (f < 1) { f = terr.step(30); prog(0.05 + f * 0.5, 'ground'); await tick(); }
-  const dbg = new URLSearchParams(location.search).get('dbg');
-  const tmat = dbg === 'plain' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }) : terrainMaterial(look.layers, look.scales, look.tints);
-  if (dbg === 'tcol' || dbg === 'nrm') { const ob = tmat.onBeforeCompile; tmat.onBeforeCompile = sh => { ob(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', dbg === 'tcol' ? 'gl_FragColor = vec4(diffuseColor.rgb, 1.0);' : 'gl_FragColor = vec4(reflectedLight.indirectDiffuse * 4.0 + reflectedLight.directDiffuse * 0.0, 1.0);'); }; }
-  if (dbg === 'splat') tmat.onBeforeCompile = sh => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSplat;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSplat;').replace('#include <map_fragment>', 'diffuseColor.rgb = vSplat.rgb + vSplat.aaa * 0.5;');
-  };
+  const tmat = terrainMaterial(look.layers, look.scales, look.tints);
   for (const m of tiles.meshes(tmat)) group.add(m);
   tag('terrain');
   prog(0.58, 'road'); await tick();

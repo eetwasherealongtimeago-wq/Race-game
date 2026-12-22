@@ -25,7 +25,12 @@ export const DEFAULT_PAD = {
 
 const keyName = code => code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Arrow(.*)/, '$1 arrow').replace(/Left$/, ' left').replace(/Right$/, ' right').replace('Space', 'Space bar');
 export const describeKey = keyName;
-export const describePad = b => !b ? '—' : b.axis !== undefined ? `Axis ${b.axis + 1}${b.rest !== undefined ? '' : ''}` : `Button ${b.button + 1}`;
+// names for the standard gamepad layout; wheels and pedals report their own axes and buttons
+const PAD_BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Left stick', 'Right stick', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
+const PAD_AXES = ['Left stick', 'Left stick vertical', 'Right stick', 'Right stick vertical'];
+export const describePad = (b, standard = true) => !b ? '—'
+  : b.axis !== undefined ? (standard && PAD_AXES[b.axis] ? PAD_AXES[b.axis] : `Axis ${b.axis + 1}`) + (b.invert ? ' (inverted)' : '')
+  : standard && PAD_BUTTONS[b.button] ? PAD_BUTTONS[b.button] : `Button ${b.button + 1}`;
 
 export class Input {
   constructor(settings) {

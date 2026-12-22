@@ -119,7 +119,10 @@ export class Showroom {
     const o = this.orbit, c = this.camera;
     if (!o.dragging) { o.vyaw *= Math.exp(-dt * 4); o.yaw += o.auto * dt; }
     const target = new THREE.Vector3(0, 0.62, 0);
-    c.position.set(Math.sin(o.yaw) * Math.cos(o.pitch) * o.dist, 0.62 + Math.sin(o.pitch) * o.dist, Math.cos(o.yaw) * Math.cos(o.pitch) * o.dist);
+    const zoom = this.zoom ?? 1;
+    this._zoom = (this._zoom ?? zoom) + (zoom - (this._zoom ?? zoom)) * Math.min(1, dt * 4);
+    const dist = o.dist * this._zoom;
+    c.position.set(Math.sin(o.yaw) * Math.cos(o.pitch) * dist, 0.62 + Math.sin(o.pitch) * dist, Math.cos(o.yaw) * Math.cos(o.pitch) * dist);
     c.lookAt(target);
     // frame the car off-centre so the menu column has room
     const w = this.renderer.domElement.width, h = this.renderer.domElement.height;
