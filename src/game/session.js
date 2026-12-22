@@ -70,6 +70,8 @@ export class Session {
     this.effects.quality = quality.particles ?? 1;
     this.camera = new THREE.PerspectiveCamera(60, app.aspect, 0.12, 9000);
     this.rig = new CameraRig(this.camera, track);
+    // buildings and stands keep the orbiting cameras outside them
+    this.rig.occluders = loc.world.group.children.filter(o => o.userData.tag === 'venue' && o.isMesh && !o.isInstancedMesh);
     this.rig.baseFov = app.settings.fov ?? 60;
     onProgress(0.84, 'Cars');
     // entrants

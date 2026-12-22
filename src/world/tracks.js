@@ -206,11 +206,14 @@ export function buildRally() {
     offSurface: (x, z) => (valueNoise(x / 60, z / 60, 5) > 0.62 ? SURF.GRASS : SURF.FOREST),
     zone(track, i, side) {
       const s = i * track.ds;
+      // level yards either side of the village street, easing in and out over 100 m
+      const wv = smoothstep(vA - 40, vA + 60, s) * (1 - smoothstep(vB - 60, vB + 40, s));
+      const flat = 1 + 14 * wv;
       if (s > vA + 60 && s < vB - 60) {
         const wall = valueNoise(s / 50, side * 2.3, 19) > 0.42;
-        return { run: 1.2, surf: SURF.CONCRETE, barrier: wall ? track.w[i] + 1.4 : undefined, kerb: false };
+        return { run: 1.2, flat, surf: SURF.CONCRETE, barrier: wall ? track.w[i] + 1.4 : undefined, kerb: false };
       }
-      return { run: 1.0, surf: SURF.GRAVEL, kerb: false };
+      return { run: 1.0, flat, surf: SURF.GRAVEL, kerb: false };
     },
   };
   const track = new Track(def);

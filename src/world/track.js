@@ -146,6 +146,7 @@ export class Track {
     this.surf = new Uint8Array(N);
     this.kerbL = new Uint8Array(N); this.kerbR = new Uint8Array(N);
     this.runL = new Float32Array(N); this.runR = new Float32Array(N);
+    this.flatL = new Float32Array(N); this.flatR = new Float32Array(N); // level ground at road height (village yards)
     this.zoneL = new Uint8Array(N); this.zoneR = new Uint8Array(N);
     this.barL = new Float32Array(N); this.barR = new Float32Array(N);
     for (let i = 0; i < N; i++) {
@@ -153,6 +154,7 @@ export class Track {
       const zl = def.zone(this, i, -1), zr = def.zone(this, i, 1);
       this.kerbL[i] = zl.kerb ? 1 : 0; this.kerbR[i] = zr.kerb ? 1 : 0;
       this.runL[i] = zl.run; this.runR[i] = zr.run;
+      this.flatL[i] = Math.max(zl.run, zl.flat ?? 0); this.flatR[i] = Math.max(zr.run, zr.flat ?? 0);
       this.zoneL[i] = zl.surf; this.zoneR[i] = zr.surf;
       this.barL[i] = zl.barrier ?? Infinity; this.barR[i] = zr.barrier ?? Infinity;
     }
@@ -178,6 +180,7 @@ export class Track {
     r.curv = rev(this.curv, true); r.bank = rev(this.bank, true); r.surf = rev(this.surf);
     r.kerbL = rev(this.kerbR); r.kerbR = rev(this.kerbL);
     r.runL = rev(this.runR); r.runR = rev(this.runL);
+    r.flatL = rev(this.flatR); r.flatR = rev(this.flatL);
     r.zoneL = rev(this.zoneR); r.zoneR = rev(this.zoneL);
     r.barL = rev(this.barR); r.barR = rev(this.barL);
     r.isReversed = !this.isReversed;
@@ -192,7 +195,7 @@ export class Track {
   }
 
   influence(i) {
-    return this.w[i] + Math.max(this.runL[i], this.runR[i]) + this.blend + 4;
+    return this.w[i] + Math.max(this.flatL[i], this.flatR[i]) + this.blend + 4;
   }
 
   buildHash() {
@@ -312,17 +315,20 @@ export class Track {
       return o;
     }
     const run = right ? this.runR[ii] : this.runL[ii];
+    const flat = right ? this.flatR[ii] : this.flatL[ii];
     const zoneSurf = right ? this.zoneR[ii] : this.zoneL[ii];
-    let vh = edgeH - out * 0.02;
-    if (this.ditch) {
+    const lv = clamp((flat - run) / 4, 0, 1); // 1 where the ground is kept level
+    let vh = edgeH - out * lerp(0.02, 0.008, lv);
+    if (this.ditch && lv < 1) {
       const dz = this.ditch;
       const t = (out - dz.start) / dz.width;
-      if (t > 0 && t < 1) vh -= dz.depth * Math.sin(Math.PI * t) ** 2;
+      if (t > 0 && t < 1) vh -= dz.depth * (1 - lv) * Math.sin(Math.PI * t) ** 2;
     }
-    const b = smoothstep(run, run + this.blend, out);
+    const b = smoothstep(flat, flat + this.blend, out);
     o.h = lerp(vh, tH, b);
-    o.surf = b < 0.6 ? zoneSurf : def.offSurface(x, z, tH);
-    o.zone = b < 0.6 ? 2 : 3;
+    const inZone = flat > run ? out < run + 0.3 : b < 0.6;
+    o.surf = inZone ? zoneSurf : def.offSurface(x, z, tH);
+    o.zone = inZone ? 2 : 3;
     return o;
   }
 

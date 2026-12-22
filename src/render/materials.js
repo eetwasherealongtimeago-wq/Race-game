@@ -84,22 +84,35 @@ export function terrainMaterial(layers, scales = [0.22, 0.25, 0.12, 0.4], tints 
     sh.uniforms.uScale = { value: new THREE.Vector4(...scales) };
     (tints || [[1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 1]]).forEach((t, i) => { sh.uniforms['uT' + i] = { value: new THREE.Vector3(...t) }; });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSplat;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 splat; varying vec4 vSplat; varying vec3 vTPos; varying vec3 vTNor;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat; vTPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vTNor = normalize(mat3(modelMatrix) * objectNormal);');
+    // Steep banks are textured from the side (x-y and z-y projections) instead of
+    // stretching the top-down projection down the slope.
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform sampler2D tC0, tC1, tC2, tC3, tN0, tN1, tN2, tN3; uniform vec4 uScale; uniform float uWet; uniform vec3 uT0, uT1, uT2, uT3;
-varying vec4 vSplat;
-vec4 splatW(){ vec4 w = max(vSplat, 0.0); return w / max(1e-3, w.x + w.y + w.z + w.w); }`)
+varying vec4 vSplat; varying vec3 vTPos; varying vec3 vTNor;
+vec4 splatW(){ vec4 w = max(vSplat, 0.0); return w / max(1e-3, w.x + w.y + w.z + w.w); }
+vec3 layers(vec2 uv, vec4 sw) {
+  return texture2D(tC0, uv * uScale.x).rgb * uT0 * sw.x + texture2D(tC1, uv * uScale.y).rgb * uT1 * sw.y
+    + texture2D(tC2, uv * uScale.z).rgb * uT2 * sw.z + texture2D(tC3, uv * uScale.w).rgb * uT3 * sw.w;
+}`)
       .replace('#include <map_fragment>', `
 vec4 sw = splatW();
 vec2 tuv = vNormalMapUv;
-vec3 tcol = texture2D(tC0, tuv * uScale.x).rgb * uT0 * sw.x + texture2D(tC1, tuv * uScale.y).rgb * uT1 * sw.y
-  + texture2D(tC2, tuv * uScale.z).rgb * uT2 * sw.z + texture2D(tC3, tuv * uScale.w).rgb * uT3 * sw.w;
+vec3 tn = normalize(vTNor);
+float steep = smoothstep(0.82, 0.6, abs(tn.y));
+vec3 tcol = layers(tuv, sw);
+if (steep > 0.0) {
+  vec2 wsd = pow(abs(tn.xz), vec2(4.0)); wsd /= max(1e-4, wsd.x + wsd.y);
+  vec3 side = layers(vTPos.zy, sw) * wsd.x + layers(vTPos.xy, sw) * wsd.y;
+  tcol = mix(tcol, side, steep);
+}
 diffuseColor.rgb *= tcol;`)
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `
 vec3 mapN = (texture2D(tN0, tuv * uScale.x).xyz * sw.x + texture2D(tN1, tuv * uScale.y).xyz * sw.y
-  + texture2D(tN2, tuv * uScale.z).xyz * sw.z + texture2D(tN3, tuv * uScale.w).xyz * sw.w) * 2.0 - 1.0;`)
+  + texture2D(tN2, tuv * uScale.z).xyz * sw.z + texture2D(tN3, tuv * uScale.w).xyz * sw.w) * 2.0 - 1.0;
+mapN = normalize(mix(mapN, vec3(0.0, 0.0, 1.0), steep * 0.85));`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.35, uWet * 0.5 * (sw.z + sw.w));
 diffuseColor.rgb *= mix(1.0, 0.72, uWet * 0.8);`);

@@ -2,6 +2,7 @@
 // depends on the layout being driven (grid, start and finish, distance boards, chevrons).
 import * as THREE from 'three';
 import { GeoBuilder } from './geom.js';
+import { buildCrowd } from './scenery.js';
 import { tex, canvasTexture, solid, signTexture, checkerMaterial, lineMaterial, roadMaterial } from './materials.js';
 import { mulberry32 } from '../world/noise.js';
 
@@ -154,32 +155,7 @@ export function buildCircuitVenue(track, group, obstacles) {
   return rects;
 }
 
-let _seated = null;
-function seatedGeometries() {
-  if (_seated) return _seated;
-  const body = new GeoBuilder(), head = new GeoBuilder({ color: true });
-  const m = new THREE.Matrix4();
-  m.makeTranslation(0, 0.3, 0); body.add(new THREE.BoxGeometry(0.42, 0.56, 0.28), m);
-  m.makeTranslation(0, 0.71, 0.02); head.add(new THREE.BoxGeometry(0.19, 0.22, 0.2), m, [0.78, 0.6, 0.48]);
-  _seated = { body: body.build(), rest: head.build() };
-  return _seated;
-}
-
-function buildSeated(spots, group) {
-  if (!spots.length) return;
-  const g = seatedGeometries();
-  const bodyM = new THREE.MeshStandardMaterial({ roughness: 0.9 });
-  const restM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const a = new THREE.InstancedMesh(g.body, bodyM, spots.length), b = new THREE.InstancedMesh(g.rest, restM, spots.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-  const shirts = [0xb8322a, 0x2b4f8a, 0xe8e4dc, 0x2f6b45, 0xd9a520, 0x1d1d1d, 0x6d7a86, 0xd3672a, 0x86a9c9];
-  spots.forEach((t, i) => {
-    q.setFromAxisAngle(up, t.rot); s.set(1, 1, 1); p.set(t.x, t.y, t.z);
-    m.compose(p, q, s); a.setMatrixAt(i, m); b.setMatrixAt(i, m);
-    c.setHex(shirts[(i * 5 + (i >> 3)) % shirts.length]); a.setColorAt(i, c);
-  });
-  for (const im of [a, b]) { im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); }
-}
+function buildSeated(spots, group) { buildCrowd(spots, group, true); }
 
 // ------------------------------------------------------------------ start lights
 export class StartLights {
@@ -314,10 +290,11 @@ export function buildDressing(track, ev, obstacles) {
       }
       group.add(mesh(gb.build(), solid(0x2a2e33)));
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(2 * w + 3.2, 1.0), board(text, { w: 1024, h: 128, bg: colours[0], fg: colours[1], font: '700 86px Barlow Condensed, Arial Narrow, sans-serif' }));
-      ban.material.side = THREE.DoubleSide;
+      // printed on both faces so it reads correctly from either direction
       const p = track.pointAt(s, 0, {});
       ban.position.set(p.x, y + 4.7, p.z); ban.rotation.y = Math.atan2(-p.tx, -p.tz);
-      group.add(ban);
+      const back = ban.clone(); back.rotation.y += Math.PI;
+      group.add(ban, back);
     };
     arch(s0 + 0.5, 'START', ['#1f2328', '#f2f0ea']);
     arch(s1, 'FINISH', ['#f2f0ea', '#1f2328']);

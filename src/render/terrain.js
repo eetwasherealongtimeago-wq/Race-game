@@ -34,7 +34,7 @@ export function vergeExtents(track) {
   const loc = {};
   for (let i = 0; i < n; i++) {
     for (const side of [-1, 1]) {
-      const run = side > 0 ? track.runR[i] : track.runL[i];
+      const run = side > 0 ? track.flatR[i] : track.flatL[i];
       let M = Math.max(8, run + track.blend * 0.8);
       const k = track.curv[i];
       if (Math.sign(k) === side && Math.abs(k) > 1e-4) M = Math.min(M, 0.8 / Math.abs(k) - track.w[i]);

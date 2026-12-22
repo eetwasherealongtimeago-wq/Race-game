@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { clamp, lerp } from '../world/noise.js';
 
+const _ray = new THREE.Raycaster(), _rd = new THREE.Vector3();
+
 export const CAMERA_NAMES = { chase: 'Chase', far: 'Chase far', hood: 'Hood', bumper: 'Bumper', cockpit: 'Cockpit', tv: 'Trackside', orbit: 'Orbit' };
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _g = {};
@@ -150,6 +152,13 @@ export class CameraRig {
       const hy = Math.atan2(fwd.x, fwd.z);
       const yaw = hy + o.yaw, cp = Math.cos(o.pitch);
       cam.position.set(o.target.x + Math.sin(yaw) * cp * o.dist, o.target.y + Math.sin(o.pitch) * o.dist, o.target.z + Math.cos(yaw) * cp * o.dist);
+      if (this.occluders?.length) {
+        const dir = _rd.copy(cam.position).sub(o.target), len = dir.length();
+        dir.divideScalar(len || 1);
+        _ray.set(o.target, dir); _ray.far = len;
+        const hit = _ray.intersectObjects(this.occluders, false)[0];
+        if (hit) cam.position.copy(o.target).addScaledVector(dir, Math.max(1.6, hit.distance - 0.5));
+      }
       this.track?.groundAt(cam.position.x, cam.position.z, _g);
       if (_g.h !== undefined) cam.position.y = Math.max(cam.position.y, _g.h + 0.3);
       cam.up.copy(UP);

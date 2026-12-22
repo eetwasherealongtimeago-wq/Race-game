@@ -406,36 +406,90 @@ export function buildPoles(track, group, obstacles) {
 }
 
 // ------------------------------------------------------------------ people
-let _people = null;
-export function personGeometries() {
-  if (_people) return _people;
-  const body = new GeoBuilder(), rest = new GeoBuilder({ color: true });
-  const m = new THREE.Matrix4();
-  const torso = new THREE.BoxGeometry(0.44, 0.62, 0.26); m.makeTranslation(0, 1.2, 0); body.add(torso, m);
-  const armG = new THREE.BoxGeometry(0.12, 0.58, 0.14);
-  m.makeTranslation(-0.29, 1.18, 0); body.add(armG, m); m.makeTranslation(0.29, 1.18, 0); body.add(armG, m);
-  const leg = new THREE.BoxGeometry(0.17, 0.88, 0.2);
-  m.makeTranslation(-0.11, 0.45, 0); rest.add(leg, m, [0.16, 0.18, 0.24]); m.makeTranslation(0.11, 0.45, 0); rest.add(leg, m, [0.16, 0.18, 0.24]);
-  const head = new THREE.SphereGeometry(0.12, 8, 6); m.makeTranslation(0, 1.66, 0); rest.add(head, m, [0.78, 0.6, 0.48]);
-  _people = { body: body.build(), rest: rest.build() };
-  return _people;
+// A handful of figure variants (clothes, skin, hair, hats, poses), each drawn as one
+// instanced mesh with baked vertex colours. Seated figures fill the grandstands.
+const SKIN = [0xf1c7a5, 0xe0ac86, 0xc68a62, 0x9c6644, 0x6e4630, 0xd9a07a];
+const HAIR = [0x2a1d14, 0x4a3020, 0x8a6a40, 0x151210, 0xb8b0a4, 0x6b4a2e];
+const TOPS = [0xb8322a, 0x2b4f8a, 0xe8e4dc, 0x2f6b45, 0xd9a520, 0x26282c, 0x6d7a86, 0xd3672a, 0x86a9c9, 0x6b3b5c, 0xc9c2b0, 0x3d5a73];
+const LEGS = [0x2a3346, 0x22252a, 0x4a4a44, 0x6b5f4c, 0x334055, 0x1c1c1e];
+const lin = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
+
+function limb(b, m, x0, y0, z0, x1, y1, z1, r0, r1, col) {
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = Math.hypot(dx, dy, dz);
+  const g = new THREE.CylinderGeometry(r1, r0, len, 7, 1);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
+  m.compose(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), q, new THREE.Vector3(1, 1, 1));
+  b.add(g, m, col);
 }
 
-const SHIRTS = [0xb8322a, 0x2b4f8a, 0xe8e4dc, 0x2f6b45, 0xd9a520, 0x1d1d1d, 0x6d7a86, 0xd3672a, 0x86a9c9, 0x6b3b5c];
-export function buildCrowd(spots, group) {
+function personVariant(k, seated) {
+  const r = mulberry32(101 + k * 7919);
+  const pick = a => a[Math.floor(r() * a.length)];
+  const skin = lin(pick(SKIN)), hair = lin(pick(HAIR)), top = lin(pick(TOPS)), legs = lin(pick(LEGS)), shoe = lin(r() < 0.5 ? 0x1b1b1b : 0x5a4636);
+  const b = new GeoBuilder({ color: true }), m = new THREE.Matrix4();
+  const slim = 0.9 + r() * 0.2;
+  // seated figures have their origin on the seat, feet down on the row in front
+  const hip = seated ? 0.1 : 0.92, sh = hip + 0.56;
+  // legs
+  for (const sx of [-1, 1]) {
+    const x = sx * 0.1 * slim;
+    if (seated) { limb(b, m, x, hip, 0, x, hip, -0.42, 0.075, 0.065, legs); limb(b, m, x, hip, -0.42, x, hip - 0.5, -0.47, 0.062, 0.052, legs); m.makeTranslation(x, hip - 0.53, -0.53); b.add(new THREE.BoxGeometry(0.1, 0.08, 0.22), m, shoe); }
+    else { limb(b, m, x, hip, 0, x * 1.05, 0.08, 0.01, 0.08, 0.055, legs); m.makeTranslation(x * 1.05, 0.04, -0.05); b.add(new THREE.BoxGeometry(0.1, 0.08, 0.24), m, shoe); }
+  }
+  // torso: hips to shoulders, slightly tapered and flattened front to back
+  const t = new THREE.CylinderGeometry(0.2 * slim, 0.16 * slim, 0.58, 8, 1);
+  m.compose(new THREE.Vector3(0, hip + 0.29, 0), new THREE.Quaternion(), new THREE.Vector3(1, 1, 0.62)); b.add(t, m, top);
+  m.compose(new THREE.Vector3(0, sh, 0), new THREE.Quaternion(), new THREE.Vector3(1, 0.45, 0.62)); b.add(new THREE.SphereGeometry(0.2 * slim, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, top);
+  // arms: down, folded, or one raised holding a camera
+  const pose = seated ? (r() < 0.25 ? 2 : 0) : Math.floor(r() * 3);
+  for (const sx of [-1, 1]) {
+    const x = sx * 0.24 * slim;
+    if (pose === 1) { limb(b, m, x, sh - 0.04, 0, x * 0.9, sh - 0.3, -0.06, 0.055, 0.05, top); limb(b, m, x * 0.9, sh - 0.3, -0.06, -x * 0.3, sh - 0.26, -0.14, 0.05, 0.045, top); }
+    else if (pose === 2 && sx > 0) { limb(b, m, x, sh - 0.04, 0, x * 0.9, sh + 0.12, -0.2, 0.055, 0.05, top); limb(b, m, x * 0.9, sh + 0.12, -0.2, x * 0.4, sh + 0.22, -0.3, 0.05, 0.045, skin); m.makeTranslation(x * 0.35, sh + 0.24, -0.33); b.add(new THREE.BoxGeometry(0.08, 0.13, 0.02), m, lin(0x18191b)); }
+    else if (seated) { limb(b, m, x, sh - 0.04, 0, x * 1.05, sh - 0.3, -0.08, 0.055, 0.05, top); limb(b, m, x * 1.05, sh - 0.3, -0.08, x * 0.7, hip + 0.06, -0.3, 0.05, 0.045, skin); }
+    else { limb(b, m, x, sh - 0.04, 0, x * 1.12, sh - 0.32, 0.02, 0.055, 0.05, top); limb(b, m, x * 1.12, sh - 0.32, 0.02, x * 1.15, sh - 0.6, -0.02, 0.05, 0.042, skin); }
+  }
+  // neck, head, hair or a cap
+  limb(b, m, 0, sh, 0, 0, sh + 0.1, 0, 0.05, 0.05, skin);
+  const hy = sh + 0.21;
+  m.compose(new THREE.Vector3(0, hy, 0), new THREE.Quaternion(), new THREE.Vector3(0.88, 1.06, 0.96)); b.add(new THREE.SphereGeometry(0.11, 10, 8), m, skin);
+  const hat = r();
+  if (hat < 0.3) {
+    const capC = lin(pick(TOPS));
+    m.makeTranslation(0, hy + 0.04, 0); b.add(new THREE.SphereGeometry(0.112, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), m, capC);
+    m.makeTranslation(0, hy + 0.045, -0.12); b.add(new THREE.BoxGeometry(0.16, 0.015, 0.1), m, capC);
+  } else {
+    m.compose(new THREE.Vector3(0, hy + 0.025, 0.012), new THREE.Quaternion(), new THREE.Vector3(0.92, hat > 0.8 ? 1.2 : 1, 1)); b.add(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), m, hair);
+  }
+  return b.build();
+}
+
+let _people = null;
+const VARIANTS = 10;
+export function personGeometries(seated = false) {
+  _people ||= {};
+  return (_people[seated] ||= Array.from({ length: VARIANTS }, (_, k) => personVariant(k + (seated ? 50 : 0), seated)));
+}
+
+// spots: [{ x, y, z, rot, h? }]
+export function buildCrowd(spots, group, seated = false) {
   if (!spots.length) return;
-  const g = personGeometries();
-  const bodyM = new THREE.MeshStandardMaterial({ roughness: 0.9 });
-  const restM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
-  const a = new THREE.InstancedMesh(g.body, bodyM, spots.length), b = new THREE.InstancedMesh(g.rest, restM, spots.length);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-  spots.forEach((t, i) => {
-    q.setFromAxisAngle(up, t.rot); s.set(1, t.h || 1, 1); p.set(t.x, t.y, t.z);
-    m.compose(p, q, s);
-    a.setMatrixAt(i, m); b.setMatrixAt(i, m);
-    c.setHex(SHIRTS[(i * 7 + Math.floor(t.x * 13)) % SHIRTS.length]); a.setColorAt(i, c);
+  const geos = personGeometries(seated);
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
+  const by = geos.map(() => []);
+  spots.forEach((t, i) => by[(i * 7 + Math.floor(Math.abs(t.x) * 13) + Math.floor(Math.abs(t.z) * 3)) % geos.length].push(t));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  by.forEach((list, k) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(geos[k], mat, list.length);
+    list.forEach((t, i) => {
+      const h = t.h || 1;
+      q.setFromAxisAngle(up, t.rot + Math.PI); s.set(h, h, h); p.set(t.x, t.y, t.z);
+      im.setMatrixAt(i, m.compose(p, q, s));
+    });
+    im.castShadow = !seated; im.receiveShadow = true; im.computeBoundingSphere();
+    group.add(im);
   });
-  for (const im of [a, b]) { im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); }
 }
 
 // rally spectators: groups on the inside of hairpins and slow corners, well back from the road
